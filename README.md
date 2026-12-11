@@ -31,7 +31,7 @@ During exams, students juggle exams, assignments, lab reports and still-running 
 |---|---|
 | 🗂️ **Deadlines** | Four item types: **exam**, **assignment**, **lab report** and **class** (weekly time slots). A "My deadlines" view with type filters, countdowns and the class timetable. The form adapts its fields to the type. |
 | 🧠 **Automatic planning** | Spreads the work between today and each deadline, with more time for harder subjects. **The eve of each exam is a general review.** Assignments and labs are split into sessions of up to 2 h, plus a **final proofreading session** on the last possible day, which ends before the due time. **Max hours per day**, adjustable per weekday. **Nothing new starts on an exam day.** |
-| ⏰ **Precise time slots** | Study window (default 08:00–22:00) and bedtime (default 23:00). Each task gets a `start`–`end` that avoids classes and exams (including the hour before), with a 15-min break between blocks, never after bedtime and never in the past. Shown as a **day timeline**: classes in grey, tasks in subject colours, breaks in pale green. |
+| ⏰ **Precise time slots** | Study window (default 08:00–22:00) and bedtime (default 23:00). Each task gets a `start`–`end` that avoids classes (plus a gap after each class, 15 min by default, adjustable 0–30), the **lunch break** (12:30–14:00 by default, can be moved or turned off) and exams (including the hour before), with a 15-min break between blocks, never after bedtime and never in the past. Shown as a **day timeline**: classes in grey, tasks in subject colours, breaks and lunch in pale green. |
 | 🔔 **Reminders & alarms** | Installable **PWA** that works offline. Notifications are requested **only after an explicit tap**. Six reminders you can switch on or off separately: next task (X min before), Pomodoro end, break after 90 min of continuous study, bedtime, exam-morning wake-up, and an assignment/lab due tomorrow. Optional sound. **Export to calendar (.ics)** with an alarm (VALARM) on every event, so your phone rings even when the app is closed. |
 | 📚 **Study methods** | A library of 8 methods (Pomodoro, spaced repetition, active recall, Feynman, mind map, interleaving, practice/past papers, SQ3R), each with when to use it and its steps. Every task gets a **suggested method** based on its type and subject, and you can change it. |
 | 🔁 **Spaced repetition** | When a chapter is fully ticked, the app adds short recall sessions (15–20 min) at **D+1, D+3 and D+7**. It only does so before the exam, within the day's remaining capacity and in a free slot. They never replace other work. |
@@ -61,7 +61,7 @@ The scheduler is made of pure functions with **73 automated tests** (`npm test`)
 - Everything is counted in minutes, and work chunks are multiples of 30 min. A chapter takes 1 h, 1 h 30 or 2 h depending on difficulty, and so does the exam-eve review. Assignments and labs use your estimate.
 - Fixed sessions are reserved first: the exam-eve review and the assignment/lab final session.
 - Each day, the item under the most **pressure** gets time first (remaining work ÷ capacity left before its deadline). An **Earliest-Deadline-First slack check** makes sure no closer deadline is ever put at risk.
-- Daily capacity is the smaller of two values: your maximum for that weekday, and the time that is actually free (classes, exams, bedtime and breaks taken into account).
+- Daily capacity is the smaller of two values: your maximum for that weekday, and the time that is actually free (classes and the gap after them, the lunch break, exams, bedtime and breaks taken into account).
 - On an exam day, no item that hasn't been started yet can begin. Items that would otherwise be blocked by a run of exam days are started earlier.
 
 **Pass 2: when** (`src/lib/slots.js`)
@@ -140,6 +140,14 @@ scripts/test-scheduler.mjs  # test suite
 | Welcome, dark (AR) | Today, dark (AR) | Focus | Day complete | Reduced motion (SVG fallback) |
 |---|---|---|---|---|
 | ![](docs/screenshots/q05/onboarding-1-ar-dark.png) | ![](docs/screenshots/q05/today-ar-dark.png) | ![](docs/screenshots/q05/focus-fr-dark.png) | ![](docs/screenshots/q05/celebration-fr-light.png) | ![](docs/screenshots/q05-static/onboarding-1-fr-dark.png) |
+
+Demo flow with the sample data (390×844): the welcome screen, then Today and Planning after **See an example**, including the lunch break.
+
+| Welcome | Today | Planning | Welcome (AR, dark) | Today (AR, dark) | Planning (AR, dark) |
+|---|---|---|---|---|---|
+| ![](docs/screenshots/demo/welcome-fr-light.png) | ![](docs/screenshots/demo/today-fr-light.png) | ![](docs/screenshots/demo/planning-fr-light.png) | ![](docs/screenshots/demo/welcome-ar-dark.png) | ![](docs/screenshots/demo/today-ar-dark.png) | ![](docs/screenshots/demo/planning-ar-dark.png) |
+
+All demo captures (light/dark, FR/AR) are in [`docs/screenshots/demo/`](docs/screenshots/demo); regenerate them with `node scripts/screenshots-demo.mjs docs/screenshots/demo http://localhost:5173/` while `npm run dev` is running.
 
 Every view in light/dark mode and in French, English and Arabic: [`docs/screenshots/q05/`](docs/screenshots/q05) (3D scenes running) and [`docs/screenshots/q05-static/`](docs/screenshots/q05-static) (with *reduce motion*, static SVG fallbacks). Earlier UIs: [`after/`](docs/screenshots/after), [`before/`](docs/screenshots/before). To regenerate them, run `node scripts/screenshots.mjs docs/screenshots/q05 http://localhost:5173/ --motion` while `npm run dev` is running (uses `playwright-core` with a local Chromium-based browser; `--motion` turns on animations and software WebGL).
 
