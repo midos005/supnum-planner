@@ -69,5 +69,5 @@ We didn't want another to-do list. We wanted an assistant that **does the planni
 
 ## Try it out
 
-- Live demo: https://midos005.github.io/supnum-planner/
-- Source code: https://github.com/midos005/supnum-planner
+- Q05 live demo: https://midos005.github.io/supnum-planner/
+- Source code: https://github.com/midos005/supnum-planner (the repository keeps its original name)

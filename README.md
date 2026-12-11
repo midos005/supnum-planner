@@ -4,7 +4,7 @@
 
 > **Q05**: the Q is a clock whose green hand reaches out of the dial, for time under control. Your exams, assignments and lab reports, planned hour by hour, with reminders, proven study methods and a focus timer. Built for **Ryze Hacks 2026**, category *Wellbeing & Productivity*.
 
-**Live demo:** https://midos005.github.io/supnum-planner/ (installable PWA, works offline)
+**Live demo of Q05:** https://midos005.github.io/supnum-planner/ (installable PWA, works offline). The address keeps the repository's original name, `supnum-planner`.
 
 Q05 is a mobile-first web app that turns a stressful exam period into a calm, realistic plan. You enter your exams (with chapters), assignments, lab reports and weekly class timetable. The app builds a **time-slotted schedule** that avoids your classes, keeps breaks and respects your bedtime. It suggests **how** to study each task, reminds you when to start, rest and sleep, and measures the time you actually spend. It works in **French, English and Arabic**, with a full right-to-left layout for Arabic.
 
@@ -105,7 +105,7 @@ npm run preview    # test the PWA / offline mode locally
 npm run deploy     # builds, then pushes dist/ to the gh-pages branch
 ```
 
-In **Settings → Pages**, select the `gh-pages` branch. The app is served at `https://<user>.github.io/supnum-planner/`.
+In **Settings → Pages**, select the `gh-pages` branch. The app is served at `https://<user>.github.io/<repository>/` (here `https://midos005.github.io/supnum-planner/`); paths are relative, so the repository name does not matter.
 
 ## Project structure
 
