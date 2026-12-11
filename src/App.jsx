@@ -12,6 +12,7 @@ import AddSheet from './components/AddSheet.jsx'
 import MoreView from './views/MoreView.jsx'
 import Celebration from './three/Celebration.jsx'
 import BackgroundMotif from './components/BackgroundMotif.jsx'
+import ChunkBoundary from './components/ChunkBoundary.jsx'
 import { flushSync } from 'react-dom'
 import Onboarding from './views/Onboarding.jsx'
 import TodayView from './views/TodayView.jsx'
@@ -23,7 +24,7 @@ import { clearState, initialState, loadState, saveState } from './lib/storage.js
 import { isDeadline, PLAN_VERSION, replan, sortItems } from './lib/scheduler.js'
 import { buildSampleItems } from './lib/sampleData.js'
 import { subjectColor } from './lib/colors.js'
-import { PageSkeleton, useToast } from './ui/index.js'
+import { Button, EmptyState, PageSkeleton, useToast } from './ui/index.js'
 import { tasksForDate } from './lib/stats.js'
 import { usePrefersDark } from './hooks/usePrefersDark.js'
 import { usePomodoro } from './hooks/usePomodoro.js'
@@ -35,7 +36,6 @@ import { syncRecalls } from './lib/recall.js'
 import { methodOf } from './lib/methods.js'
 
 // La vue Stats (Recharts, ~350 ko) n'est chargée qu'à la première ouverture.
-const StatsView = lazy(() => import('./views/StatsView.jsx'))
 
 export default function App() {
   const [state, setState] = useState(loadState)
@@ -240,6 +240,11 @@ export default function App() {
     [today, updateAndReplan, state.lang, pomodoro.restartWork, pomodoro.flush],
   )
 
+  // Statistiques (avec Recharts) chargées à la demande et non pré-cachées : hors ligne avant
+  // la première visite, l'import échoue. « Réessayer » recrée le composant paresseux.
+  const [statsTry, setStatsTry] = useState(0)
+  const StatsView = useMemo(() => lazy(() => import('./views/StatsView.jsx')), [statsTry])
+
   // Couleur stable par matière (échéances par date, puis cours).
   const subjects = useMemo(
     () => [...new Set([...sortItems(state.items.filter(isDeadline)), ...state.items.filter((i) => i.type === 'class')].map((e) => e.subject))],
@@ -303,9 +308,21 @@ export default function App() {
                 <FocusView pomodoro={pomodoro} sessionsToday={state.pomodoro[today] || 0} focusTask={focusTask} state={state} actions={actions} />
               )}
               {view === 'stats' && (
-                <Suspense fallback={<PageSkeleton />}>
-                  <StatsView {...props} />
-                </Suspense>
+                <ChunkBoundary
+                  key={statsTry}
+                  fallback={
+                    <EmptyState
+                      icon="wifi-off"
+                      title={t('stats.offlineTitle')}
+                      text={t('stats.offlineText')}
+                      action={<Button variant="soft" icon="refresh" onClick={() => setStatsTry((n) => n + 1)}>{t('stats.retry')}</Button>}
+                    />
+                  }
+                >
+                  <Suspense fallback={<PageSkeleton />}>
+                    <StatsView {...props} />
+                  </Suspense>
+                </ChunkBoundary>
               )}
               {view === 'settings' && <SettingsView {...props} />}
               {view === 'more' && <MoreView {...props} />}

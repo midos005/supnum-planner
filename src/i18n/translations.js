@@ -285,6 +285,9 @@ export const translations = {
       actual: 'Réel',
       byMethod: 'Répartition par méthode',
       noFocus: 'Appuie sur « Commencer » sur une tâche pour mesurer ton temps réel.',
+      offlineTitle: 'Statistiques indisponibles hors ligne',
+      offlineText: 'Elles se chargent à la première ouverture avec internet, puis restent disponibles hors ligne.',
+      retry: 'Réessayer',
     },
 
     // Méthodes d'apprentissage
@@ -737,6 +740,9 @@ export const translations = {
       actual: 'Actual',
       byMethod: 'Breakdown by method',
       noFocus: 'Tap “Start” on a task to measure your real time.',
+      offlineTitle: 'Statistics unavailable offline',
+      offlineText: 'They load the first time you open them online, then stay available offline.',
+      retry: 'Try again',
     },
 
     // Study methods
@@ -1176,6 +1182,9 @@ export const translations = {
       actual: 'الفعلي',
       byMethod: 'التوزيع حسب الطريقة',
       noFocus: 'اضغط «ابدأ» على مهمة لقياس وقتك الفعلي.',
+      offlineTitle: 'الإحصائيات غير متاحة دون اتصال',
+      offlineText: 'تُحمَّل عند أول فتح مع الإنترنت، ثم تبقى متاحة دون اتصال.',
+      retry: 'إعادة المحاولة',
     },
 
     methods: {

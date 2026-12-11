@@ -4,9 +4,12 @@
  * - Sans WebGL ou avec « réduire les animations » : illustration SVG statique.
  * - Le rendu est en pause quand la scène est hors écran ou l'onglet caché.
  * - Toujours décoratif : aria-hidden.
+ * - Hors ligne avant la première mise en cache (morceau non pré-caché) ou si
+ *   WebGL échoue : la limite d'erreur affiche l'illustration SVG.
  */
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { can3D } from './support.js'
+import ChunkBoundary from '../components/ChunkBoundary.jsx'
 
 const SCENES = {
   hero: lazy(() => import('./HeroScene.jsx')),
@@ -40,9 +43,11 @@ export default function Lazy3D({ scene, fallback, className = '', ...props }) {
   return (
     <div ref={ref} className={className} aria-hidden="true">
       {ok && seen ? (
-        <Suspense fallback={fallback}>
-          <Scene active={inView && pageVisible} {...props} />
-        </Suspense>
+        <ChunkBoundary fallback={fallback}>
+          <Suspense fallback={fallback}>
+            <Scene active={inView && pageVisible} {...props} />
+          </Suspense>
+        </ChunkBoundary>
       ) : (
         fallback
       )}
