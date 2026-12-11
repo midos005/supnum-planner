@@ -1,6 +1,6 @@
 # SupNum Planner (Devpost draft)
 
-**Tagline:** Your exam revisions, planned for you, so you can focus, stay calm and sleep.
+**Tagline:** Your exams, assignments and lab reports, planned hour by hour, so you can focus, take breaks and actually sleep.
 
 **Category:** Wellbeing & Productivity · Ryze Hacks 2026
 
@@ -8,68 +8,66 @@
 
 ## Inspiration
 
-Every exam season at SupNum (Nouakchott) looks the same. In a single week we have a Python exam on Monday, English on Tuesday, Big Data on Wednesday and Communication on Thursday, on top of lab reports and assignments due the same days. Most of us know *what* we have to study, but not *how to split it*. So we start too late, cram the night before, sleep four hours and walk into the exam room exhausted.
+Every exam season at SupNum (Nouakchott) looks the same. Python on Monday, English on Tuesday, Big Data on Wednesday and Communication on Thursday, while classes keep running and a lab report and an assignment are due at the end of the week. Most of us know *what* we have to do, but not *when*. So we start too late, cram the night before, sleep four hours and walk into the exam room exhausted.
 
-We didn't want another to-do list. We wanted an app that **does the planning for you** and then looks after you while you follow it.
+We didn't want another to-do list. We wanted an assistant that **does the planning for us, down to the hour**, tells us **how** to study, and looks after us while we follow the plan.
 
 ## What it does
 
-SupNum Planner turns a list of exams into a calm, day-by-day revision plan:
-
-- **Onboarding in under a minute:** your first name, then each exam (subject, date, time, difficulty 1–3, chapters).
-- **Automatic schedule:** chapters are spread between today and each exam. Harder subjects get more time. The **day before every exam is a general review**, you never go over your **daily hour limit** (4 h by default, adjustable), and **no new subject starts on an exam day**.
-- **Today view:** your tasks with checkboxes, daily and overall progress bars, and an encouraging message that changes as you go.
-- **Planning view:** the whole week at a glance, with exam days in red.
-- **Countdowns:** `J-3 · Python · lundi 9:00` cards that turn orange two days before.
-- **Pomodoro timer:** 25/5 sessions, a daily counter and a soft chime at the end.
-- **Wellbeing:** if you go past your daily hours (or study after 11 pm), the app tells you to take a break and get 7–8 hours of sleep. There is also a tip of the day.
-- **Stats:** hours revised per subject (bar chart) and your streak of consecutive study days.
-- **French and Arabic,** with full right-to-left layout, because many Mauritanian students are more comfortable in Arabic.
-- **Missed a day?** One tap re-plans the remaining chapters from today without losing what you already did.
-- **"Load an example"** fills the app with our real L3 SupNum exam week for an instant demo.
+- **All your deadlines in one place:** exams (with chapters), assignments, lab reports and your weekly class timetable, in a "My deadlines" view with filters and countdowns.
+- **A plan with real hours:** the planner decides what to do each day, then places each task on a precise time slot. It avoids your classes and exams (including the hour before) and keeps a 15-minute break between blocks. It never schedules anything after your bedtime and respects your daily limit, which you can set per weekday. The eve of every exam is a general review. Assignments get work sessions plus a final proofreading session before the due time. No new subject starts on an exam day.
+- **A day timeline:** classes in grey, tasks in subject colours, breaks in pale green, in French or in Arabic (right-to-left).
+- **Reminders and alarms:** an installable, offline PWA. Six reminders can be switched on or off separately: next task, Pomodoro end, a break after 90 minutes of continuous study, bedtime, exam-morning wake-up, and an assignment due tomorrow. A one-tap **calendar export (.ics)** puts an alarm on every task, class and exam, so the phone rings even when the app is closed.
+- **How to study, not just when:** a library of 8 evidence-based methods (Pomodoro, spaced repetition, active recall, Feynman, mind maps, interleaving, past papers, SQ3R). Each task gets a suggested method (programming → exercises, languages → spaced repetition, eve review → past papers + Feynman…), and you can change it.
+- **Spaced repetition built into the plan:** finish a chapter and short recall sessions appear at D+1, D+3 and D+7, but only before the exam and only in free time.
+- **Active recall:** write your own questions per chapter. The app asks them one by one ("I knew it" / "Review again"), and missed ones come back sooner.
+- **Focus mode:** tap "Start" on any task to open the timer with that task and its method. The timer has adjustable work, break and long-break durations. It measures real time and offers to tick the task when you finish.
+- **Stats that teach you something:** planned vs actual time per subject, time by method, hours per subject and your study streak.
+- **Wellbeing first:** it tells you to stop when you hit your daily hours, and to go to sleep.
 
 ## How we built it
 
-- **React 18 + Vite** for a fast single-page app, styled with **Tailwind CSS**. It's mobile-first, with automatic dark mode and logical CSS properties so the same components work in LTR and RTL.
-- **No backend:** all data lives in `localStorage` (wrapped in `try/catch`), so the app works offline and nothing personal leaves the phone.
-- **Recharts** for the statistics, lazy-loaded so the first screen stays light.
-- **Web Audio API** to synthesise the Pomodoro chime, so there are no audio files to load.
-- **The scheduler** is a pure JavaScript function with its own test suite. It works in 30-minute units and reserves the eve-of-exam reviews first. It then fills each day with the subject under the most "pressure" (remaining work ÷ time left), protected by an Earliest-Deadline-First slack check so a closer exam is never put at risk.
-- Deployed as a static site on **GitHub Pages**.
+- **React 18 + Vite + Tailwind CSS**, mobile-first, with automatic dark mode and logical CSS properties. The same components work in LTR and RTL.
+- **No backend:** everything lives in `localStorage`, with a versioned schema and a v1 → v2 migration, so early users kept their data.
+- **A two-pass scheduler, written as pure, tested functions** (73 automated tests):
+  1. *What:* minutes-based capacity planning. The item under the most "pressure" (remaining work ÷ capacity before its deadline) gets time first, protected by an Earliest-Deadline-First slack check so a closer deadline is never put at risk.
+  2. *When:* free segments are computed from the study window minus classes, exams and the past. Tasks are placed first-fit with breaks, and a final session must end before the due time.
+- **vite-plugin-pwa / Workbox** for offline use and installation. We also wrote an **RFC 5545 .ics generator** (line folding, escaping, weekly RRULEs, VALARMs) and a small reminder engine on top of the Notifications API.
+- **Recharts** for statistics, lazy-loaded to keep the first screen light. The **Web Audio API** synthesises the sounds, so no audio files are needed.
 
 ## Challenges we ran into
 
-- **Rules that fight each other.** "No new subject on an exam day" is easy to say, but when you have an exam *every* day from Monday to Thursday, a naive scheduler can never start the Thursday subject. We had to teach the algorithm to start some subjects *before* the run of exams begins.
-- **Feasibility vs. comfort.** A greedy "most urgent first" approach left some chapters unplanned even when there was enough time. Adding a deadline slack check fixed that. Then we had to stop the plan from producing ugly 30-minute fragments without breaking feasibility again.
-- **Real RTL support,** not just `dir="rtl"`. Margins, icons, the chart axis and the mix of Latin and Arabic fonts all needed attention. Arabic plurals ("يومان", "3 أيام", "11 يومًا") needed attention too.
-- **Browser audio policies:** sound only plays after a user gesture, so we unlock the audio context on the "Start" click.
+- **Rules that fight each other.** "No new subject on an exam day" sounds simple, until you have an exam *every* day and an assignment due right after. The scheduler had to learn to start some work before the run of exams begins, and its feasibility check had to know about it too.
+- **Turning a daily plan into real hours.** Classes, the hour before an exam, breaks and bedtime all reduce what fits in a day. We fed the real free time back into the daily capacity, so pass 2 almost never has to drop a task. When it does, the app says so honestly instead of silently overbooking you.
+- **Being honest about web notifications.** Without a push server, a web app cannot guarantee a reminder when it's closed. Instead of pretending, we explain the limit in the UI and offer a calendar export with real alarms as the reliable path.
+- **Real RTL:** the timeline, charts, switches and Arabic plurals all needed care.
 
 ## Accomplishments that we're proud of
 
-- A scheduler that respects every rule and is **covered by automated tests** across different start days and edge cases (not enough time, exam today, re-planning).
-- A fully **bilingual, accessible** interface: real checkboxes, keyboard navigation, focus-trapped dialogs, screen-reader text for the chart, 44 px touch targets and good contrast in both light and dark mode.
-- The app takes care of the student, not just the tasks: it tells you to stop and sleep.
+- A planner that respects every rule and is **covered by 73 tests**: time-slot overlaps, bedtime, breaks, due times, spaced-repetition placement, .ics format, reminder times, data migration…
+- Learning science is **built into the schedule** (spaced repetition, active recall), not just mentioned in a tips page.
+- A fully **bilingual, accessible, offline-capable** app with no server and no account. Your data never leaves your phone.
 
 ## What we learned
 
-- Scheduling problems get hard quickly. Thinking in terms of deadlines, supply and demand (EDF scheduling) gave us a simple way to stay correct.
-- Designing for RTL from the start (logical properties like `ms-`/`me-`, `start`/`end`) costs very little. Retro-fitting it costs a lot.
-- Wellbeing features need to be gentle and specific to be useful. "You've done your 4 h, go to sleep" works better than a generic warning.
+- Scheduling gets hard quickly. Thinking in deadlines, supply and demand kept the algorithm simple and correct.
+- Splitting "what" from "when" made both passes easier to reason about and to test.
+- Wellbeing features work when they are specific and gentle. "You've done your 4 h, go to sleep" beats a generic warning.
+- Honest limits build trust. The .ics export turned a technical weakness (no push server) into a feature that works on every phone.
 
 ## What's next for SupNum Planner
 
-- **Even load balancing:** spread the work more evenly when there is plenty of time, instead of front-loading.
-- **Import the official SupNum exam timetable** (PDF or link) instead of typing it.
-- **Installable PWA** with offline support and push notifications for the next task and bedtime.
-- **Study groups:** share a plan with classmates and revise the same chapter together.
-- **Smarter estimates:** learn how long each student really takes per chapter and adjust the plan.
-- **Optional sync** across phone and laptop.
+- **Push notifications** through a tiny serverless function, for reminders that arrive even when the app is closed.
+- **Import the official SupNum timetable** (PDF or link) instead of typing it.
+- **Even load balancing** when there is plenty of time, instead of front-loading.
+- **Smarter estimates** that learn from planned vs actual time and adjust future chapter durations.
+- **Study groups:** share a plan and revise the same chapter together.
 
 ## Built with
 
-`react` · `vite` · `tailwindcss` · `recharts` · `javascript` · `localstorage` · `web-audio-api` · `github-pages`
+`react` · `vite` · `tailwindcss` · `recharts` · `vite-plugin-pwa` · `workbox` · `javascript` · `localstorage` · `notifications-api` · `icalendar` · `web-audio-api` · `github-pages`
 
 ## Try it out
 
-- Live demo: `https://midos005.github.io/supnum-planner/`
-- Source code: `https://github.com/midos005/supnum-planner`
+- Live demo: https://midos005.github.io/supnum-planner/
+- Source code: https://github.com/midos005/supnum-planner
