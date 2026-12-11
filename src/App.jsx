@@ -1,0 +1,165 @@
+/**
+ * Composant racine : état global (sauvegardé dans localStorage), actions,
+ * navigation par onglets et minuteur Pomodoro partagé.
+ */
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { I18nProvider } from './i18n/I18nContext.jsx'
+import { translations } from './i18n/translations.js'
+import Header from './components/Header.jsx'
+import BottomNav from './components/BottomNav.jsx'
+import Onboarding from './views/Onboarding.jsx'
+import TodayView from './views/TodayView.jsx'
+import PlanningView from './views/PlanningView.jsx'
+import ExamsView from './views/ExamsView.jsx'
+import FocusView from './views/FocusView.jsx'
+import SettingsView from './views/SettingsView.jsx'
+import { clearState, initialState, loadState, saveState } from './lib/storage.js'
+import { replan, sortExams } from './lib/scheduler.js'
+import { buildSampleExams } from './lib/sampleData.js'
+import { subjectColor } from './lib/colors.js'
+import { usePomodoro } from './hooks/usePomodoro.js'
+import { useToday } from './hooks/useToday.js'
+
+// La vue Stats (Recharts, ~350 ko) n'est chargée qu'à la première ouverture.
+const StatsView = lazy(() => import('./views/StatsView.jsx'))
+
+export default function App() {
+  const [state, setState] = useState(loadState)
+  const [view, setView] = useState('today')
+  const [notice, setNotice] = useState('')
+  const today = useToday()
+  const mainRef = useRef(null)
+
+  // Sauvegarde automatique à chaque changement.
+  useEffect(() => saveState(state), [state])
+
+  // Petit message temporaire (annoncé par aria-live).
+  useEffect(() => {
+    if (!notice) return
+    const id = setTimeout(() => setNotice(''), 2500)
+    return () => clearTimeout(id)
+  }, [notice])
+
+  /** Applique une modification puis régénère le planning. */
+  const updateAndReplan = useCallback(
+    (fn) =>
+      setState((s) => {
+        const next = fn(s)
+        return { ...next, plan: next.exams.length ? replan(next, today) : null }
+      }),
+    [today],
+  )
+
+  // Pomodoro : +1 session aujourd'hui à la fin de chaque période de travail.
+  const pomodoro = usePomodoro({
+    onWorkComplete: () =>
+      setState((s) => ({ ...s, pomodoro: { ...s.pomodoro, [today]: (s.pomodoro[today] || 0) + 1 } })),
+  })
+
+  // Titre de l'onglet = minuteur quand il tourne.
+  useEffect(() => {
+    const base = translations[state.lang].appName
+    if (!pomodoro.running) {
+      document.title = base
+      return
+    }
+    const m = String(Math.floor(pomodoro.remaining / 60)).padStart(2, '0')
+    const s = String(pomodoro.remaining % 60).padStart(2, '0')
+    document.title = `${m}:${s} · ${base}`
+  }, [pomodoro.running, pomodoro.remaining, state.lang])
+
+  const actions = useMemo(
+    () => ({
+      toggleLang: () => setState((s) => ({ ...s, lang: s.lang === 'fr' ? 'ar' : 'fr' })),
+      setLang: (lang) => setState((s) => ({ ...s, lang })),
+      setName: (name) => setState((s) => ({ ...s, name })),
+      setMaxHours: (maxHours) => updateAndReplan((s) => ({ ...s, settings: { ...s.settings, maxHours } })),
+      addExam: (exam) => updateAndReplan((s) => ({ ...s, exams: [...s.exams, exam] })),
+      updateExam: (exam) => updateAndReplan((s) => ({ ...s, exams: s.exams.map((e) => (e.id === exam.id ? exam : e)) })),
+      deleteExam: (id) =>
+        updateAndReplan((s) => ({
+          ...s,
+          exams: s.exams.filter((e) => e.id !== id),
+          // On retire aussi ses tâches cochées (et donc ses statistiques).
+          completed: Object.fromEntries(Object.entries(s.completed).filter(([, c]) => c.task.examId !== id)),
+        })),
+      finishOnboarding: () => {
+        updateAndReplan((s) => ({ ...s, onboarded: true }))
+        setView('today')
+      },
+      loadSample: () => {
+        updateAndReplan((s) => ({ ...s, onboarded: true, exams: buildSampleExams(today), completed: {} }))
+        setView('today')
+      },
+      replanNow: () => {
+        updateAndReplan((s) => s)
+        setNotice(translations[state.lang].today.replanDone)
+      },
+      toggleTask: (task) =>
+        setState((s) => {
+          const completed = { ...s.completed }
+          if (completed[task.id]) delete completed[task.id]
+          else completed[task.id] = { task, doneOn: today }
+          return { ...s, completed }
+        }),
+      reset: () => {
+        clearState()
+        setState((s) => ({ ...initialState(), lang: s.lang }))
+        setView('today')
+      },
+      goTo: (v) => setView(v),
+    }),
+    [today, updateAndReplan, state.lang],
+  )
+
+  // Couleur stable par matière (ordre chronologique des examens).
+  const subjects = useMemo(() => [...new Set(sortExams(state.exams).map((e) => e.subject))], [state.exams])
+  const colorOf = useCallback((subject) => subjectColor(subjects, subject), [subjects])
+
+  // Changement d'onglet : remonter en haut et placer le focus sur le contenu (clavier / lecteur d'écran).
+  const goTo = (v) => {
+    setView(v)
+    window.scrollTo({ top: 0 })
+    requestAnimationFrame(() => mainRef.current?.focus({ preventScroll: true }))
+  }
+
+  const props = { state, today, colorOf, actions }
+
+  return (
+    <I18nProvider lang={state.lang}>
+      {!state.onboarded ? (
+        <Onboarding state={state} today={today} actions={actions} />
+      ) : (
+        <>
+          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 dark:focus:bg-slate-900">
+            {state.lang === 'ar' ? 'انتقل إلى المحتوى' : 'Aller au contenu'}
+          </a>
+          <Header
+            onToggleLang={actions.toggleLang}
+            settingsOpen={view === 'settings'}
+            onOpenSettings={() => goTo(view === 'settings' ? 'today' : 'settings')}
+          />
+          <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto max-w-2xl px-4 pb-28 pt-5 outline-none">
+            <div key={view} className="animate-fade-up">
+              {view === 'today' && <TodayView {...props} />}
+              {view === 'planning' && <PlanningView {...props} />}
+              {view === 'exams' && <ExamsView {...props} />}
+              {view === 'focus' && <FocusView pomodoro={pomodoro} sessionsToday={state.pomodoro[today] || 0} />}
+              {view === 'stats' && (
+                <Suspense fallback={<div className="card h-64 animate-pulse" />}>
+                  <StatsView {...props} />
+                </Suspense>
+              )}
+              {view === 'settings' && <SettingsView {...props} />}
+            </div>
+          </main>
+          <BottomNav current={view} onChange={goTo} focusRunning={pomodoro.running} />
+        </>
+      )}
+      {/* Notifications courtes */}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4">
+        {notice && <p className="animate-fade-up rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-lg dark:bg-white dark:text-slate-900">{notice}</p>}
+      </div>
+    </I18nProvider>
+  )
+}
