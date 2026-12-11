@@ -42,7 +42,7 @@ export default function CountdownCard({ exam, today, color, compact = false }) {
       </div>
       <p className="mt-3 flex items-center gap-2 text-heading">
         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-        <span className="truncate">{name}</span>
+        <span className="truncate" dir="auto">{name}</span>
       </p>
       {exam.type !== 'exam' && <p className={`truncate text-caption ${urgent ? 'opacity-85' : 'text-muted'}`}>{exam.subject}</p>}
       <p className={`tabular mt-0.5 text-caption ${urgent ? 'font-semibold' : 'text-muted'}`}>{when}</p>

@@ -1,239 +1,198 @@
 /**
  * Vue « Focus » : onglets « Minuteur | Méthodes ».
- * Minuteur Pomodoro (durées réglables, pause longue toutes les N sessions).
- * Lancé depuis une tâche (« Commencer »), il affiche la tâche et sa méthode
- * conseillée, mesure le temps réel et propose de cocher la tâche à la fin.
+ * Écran calme et immersif : gros minuteur lisible, trois contrôles,
+ * la tâche en cours et sa méthode ; à la fin, proposition de cocher la tâche.
  */
 import { useEffect, useState } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import { translations } from '../i18n/translations.js'
 import Icon from '../components/Icon.jsx'
 import MethodsLibrary from '../components/MethodsLibrary.jsx'
+import { Button, Card, Segmented, Sheet } from '../ui/index.js'
 import { formatHours } from '../lib/dates.js'
 import { METHOD_ICON, methodOf } from '../lib/methods.js'
 import { actualMinutes } from '../lib/stats.js'
 
-function mmss(sec) {
-  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
-}
+const mmss = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
 
 export default function FocusView(props) {
   const { t } = useI18n()
   const [tab, setTab] = useState('timer')
-  const tabs = [
-    ['timer', t('methods.timerTab')],
-    ['library', t('methods.libraryTab')],
-  ]
   const focusMethod = props.focusTask ? methodOf(props.focusTask, props.state.methodOverrides) : undefined
-
   return (
     <div className="space-y-5">
-      {/* Onglets (motif ARIA tablist) */}
-      <div role="tablist" aria-label={t('nav.focus')} className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
-        {tabs.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={`tab-${id}`}
-            aria-selected={tab === id}
-            aria-controls={`panel-${id}`}
-            onClick={() => setTab(id)}
-            className={`min-h-[44px] rounded-xl text-sm font-semibold transition ${tab === id ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-950 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-300'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+      <Segmented
+        name="focus-tab"
+        cols={2}
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'timer', label: t('methods.timerTab'), icon: 'focus' },
+          { value: 'library', label: t('methods.libraryTab'), icon: 'chapter' },
+        ]}
+      />
+      <div key={tab} className="animate-fade-up">
         {tab === 'timer' ? <Timer {...props} /> : <MethodsLibrary highlight={focusMethod} />}
       </div>
     </div>
   )
 }
 
-/** Carte de la tâche en cours : méthode conseillée, temps réel / prévu, actions. */
-function FocusTaskCard({ task, state, onFinish, onClear }) {
+/** Tâche en cours : titre, temps réel / prévu, méthode (détail dans un panneau). */
+function FocusTask({ task, state, onFinish, onClear }) {
   const { t, lang } = useI18n()
-  const m = translations[lang].methods.list[methodOf(task, state.methodOverrides)]
+  const [howTo, setHowTo] = useState(false)
+  const id = methodOf(task, state.methodOverrides)
+  const m = translations[lang].methods.list[id]
   const real = actualMinutes(state.focusLog, task.id)
   const title = task.kind === 'review' ? `${t('task.review')} · ${task.subject}` : task.title
   return (
-    <section className="card space-y-3" aria-labelledby="focus-task-title">
-      <p className="muted text-xs font-semibold uppercase tracking-wide">{t('focus.task.title')}</p>
-      <h2 id="focus-task-title" className="text-lg font-bold">{title}</h2>
-      <p className="muted text-sm">
-        {task.subject} · {t('focus.task.spent', { real: formatHours(real / 60, lang), planned: formatHours(task.hours, lang) })}
-      </p>
-      <details className="rounded-2xl bg-indigo-50 p-3 dark:bg-indigo-500/10">
-        <summary className="flex min-h-[32px] cursor-pointer items-center gap-2 text-sm font-semibold text-indigo-900 dark:text-indigo-100">
-          <Icon name={METHOD_ICON[methodOf(task, state.methodOverrides)]} size={18} />
-          {t('focus.task.method')} : {m.name}
-        </summary>
-        <p className="mt-2 text-sm text-indigo-900 dark:text-indigo-100">{m.short}</p>
-        <ol className="mt-2 list-decimal space-y-1 ps-5 text-sm text-indigo-900/90 dark:text-indigo-100/90">
-          {m.steps.map((s) => <li key={s}>{s}</li>)}
-        </ol>
-      </details>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn bg-emerald-600 text-white hover:bg-emerald-700" onClick={onFinish}>
-          <Icon name="check" />
-          {t('focus.task.finish')}
-        </button>
-        <button type="button" className="btn-ghost" onClick={onClear}>{t('focus.task.clear')}</button>
+    <Card className="space-y-4">
+      <div>
+        <p className="text-caption font-semibold uppercase tracking-wider text-muted">{t('focus.task.title')}</p>
+        <p className="mt-1 text-title"><bdi>{title}</bdi></p>
+        <p className="tabular mt-0.5 text-small text-muted">
+          {task.subject} · {t('focus.task.spent', { real: formatHours(real / 60, lang), planned: formatHours(task.hours, lang) })}
+        </p>
       </div>
-    </section>
+      <button type="button" onClick={() => setHowTo(true)} className="flex min-h-[48px] w-full items-center gap-3 rounded-control bg-primary-soft px-3 text-start text-primary-soft-fg">
+        <Icon name={METHOD_ICON[id]} />
+        <span className="min-w-0 flex-1 text-small font-semibold">{m.name}</span>
+        <span className="text-caption font-semibold underline underline-offset-2">{t('focus.howTo')}</span>
+      </button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="success" icon="check" onClick={onFinish}>{t('focus.task.finish')}</Button>
+        <Button variant="ghost" onClick={onClear}>{t('focus.task.clear')}</Button>
+      </div>
+      {howTo && (
+        <Sheet title={m.name} description={m.short} onClose={() => setHowTo(false)}>
+          <p className="text-small font-semibold">{t('methods.steps')}</p>
+          <ol className="mt-2 space-y-2">
+            {m.steps.map((s, i) => (
+              <li key={s} className="flex gap-3 text-small">
+                <span className="tabular flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-soft text-caption font-bold text-primary-soft-fg">{i + 1}</span>
+                <span className="pt-0.5">{s}</span>
+              </li>
+            ))}
+          </ol>
+        </Sheet>
+      )}
+    </Card>
   )
 }
 
 function Timer({ pomodoro, sessionsToday, focusTask, state, actions }) {
   const { t, lang } = useI18n()
   const { mode, remaining, running, justFinished, start, pause, reset, skip, total, workDone, every } = pomodoro
-  const [prompt, setPrompt] = useState(false) // proposer de cocher la tâche
+  const [prompt, setPrompt] = useState(false)
   const isWork = mode === 'work'
   const progress = 1 - remaining / total
-  const R = 110
-  const C = 2 * Math.PI * R
   const started = remaining !== total
   const done = focusTask && Boolean(state.completed[focusTask.id])
+  const real = focusTask ? actualMinutes(state.focusLog, focusTask.id) : 0
+  const label = isWork ? t('focus.work') : mode === 'long' ? t('focus.long') : t('focus.short')
+  const R = 128
+  const C = 2 * Math.PI * R
+  const cycle = Math.min(workDone + (isWork ? 1 : 0), every) || 1
 
   // Fin d'une session de travail sur une tâche → proposer de la cocher.
   useEffect(() => {
     if (justFinished === 'work' && focusTask && !done) setPrompt(true)
   }, [justFinished, focusTask, done])
 
-  const finish = () => {
-    pomodoro.pause() // enregistre le temps écoulé
-    setPrompt(true)
-  }
-  const check = () => {
-    actions.completeFocusTask()
-    setPrompt(false)
-  }
-
-  const label = isWork ? t('focus.work') : mode === 'long' ? t('focus.long') : t('focus.short')
-  const real = focusTask ? actualMinutes(state.focusLog, focusTask.id) : 0
-
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold tracking-tight">{t('focus.title')}</h1>
-        <p className="muted mt-1 text-sm">{t('focus.hint', { every })}</p>
-      </div>
-
-      {focusTask && !done ? (
-        <FocusTaskCard task={focusTask} state={state} onFinish={finish} onClear={actions.clearFocus} />
-      ) : (
-        !focusTask && <p className="muted text-sm">{t('focus.task.none')}</p>
+    <div className="space-y-5">
+      {focusTask && !done && (
+        <FocusTask task={focusTask} state={state} onFinish={() => { pomodoro.pause(); setPrompt(true) }} onClear={actions.clearFocus} />
       )}
+      {!focusTask && <p className="text-center text-small text-muted">{t('focus.task.none')}</p>}
 
-      {/* Annonces : fin de session, proposition de cocher (lues par les lecteurs d'écran) */}
+      {/* Annonces (lecteurs d'écran) */}
       <div aria-live="polite" className="space-y-3">
         {prompt && focusTask && !done && (
-          <div className="animate-fade-up rounded-3xl bg-emerald-50 p-4 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:ring-emerald-400/30">
-            <p className="font-semibold text-emerald-900 dark:text-emerald-100">
-              {t('focus.task.promptTitle', { title: focusTask.kind === 'review' ? t('task.review') : focusTask.title })}
-            </p>
-            <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-200">
-              {t('focus.task.spent', { real: formatHours(real / 60, lang), planned: formatHours(focusTask.hours, lang) })}
-            </p>
+          <Card tone="success" className="animate-sheet-up">
+            <p className="text-heading">{t('focus.task.promptTitle', { title: focusTask.kind === 'review' ? t('task.review') : focusTask.title })}</p>
+            <p className="tabular mt-1 text-small">{t('focus.task.spent', { real: formatHours(real / 60, lang), planned: formatHours(focusTask.hours, lang) })}</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className="btn bg-emerald-600 text-white hover:bg-emerald-700" onClick={check}>
-                <Icon name="check" />
-                {t('focus.task.check')}
-              </button>
-              <button type="button" className="btn-ghost" onClick={() => setPrompt(false)}>{t('focus.task.later')}</button>
+              <Button variant="success" icon="check" onClick={() => { actions.completeFocusTask(); setPrompt(false) }}>{t('focus.task.check')}</Button>
+              <Button variant="ghost" onClick={() => setPrompt(false)}>{t('focus.task.later')}</Button>
             </div>
-          </div>
+          </Card>
         )}
         {focusTask && done && (
-          <p className="rounded-3xl bg-emerald-50 p-4 text-center font-semibold text-emerald-900 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-100 dark:ring-emerald-400/30">
-            {t('focus.task.checked', { real: formatHours(real / 60, lang) })}
-          </p>
+          <Card tone="success" className="flex items-center gap-3">
+            <Icon name="circle-check" size={24} />
+            <p className="text-small font-semibold">{t('focus.task.checked', { real: formatHours(real / 60, lang) })}</p>
+          </Card>
         )}
         {justFinished && !prompt && !(focusTask && done) && (
-          <p className="animate-fade-up rounded-3xl bg-emerald-50 p-4 text-center font-semibold text-emerald-900 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-100 dark:ring-emerald-400/30">
+          <p className="rounded-card bg-success-soft p-4 text-center text-small font-semibold text-success-soft-fg">
             {justFinished === 'work' ? t('focus.workDone') : t('focus.breakDone')}
           </p>
         )}
       </div>
 
-      <section className="card flex flex-col items-center py-8" aria-label={t('focus.title')}>
-        <span
-          className={`rounded-full px-4 py-1 text-sm font-bold ${
-            isWork ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200'
-          }`}
-        >
+      {/* Minuteur */}
+      <section aria-label={t('focus.title')} className="flex flex-col items-center py-2">
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-small font-bold ${isWork ? 'bg-primary-soft text-primary-soft-fg' : 'bg-success-soft text-success-soft-fg'}`}>
+          <Icon name={isWork ? 'target' : 'coffee'} size={16} />
           {label}
         </span>
-
-        {/* Anneau de progression */}
-        <div className="relative mt-6 h-64 w-64 max-w-full">
-          <svg viewBox="0 0 240 240" className="h-full w-full -rotate-90" aria-hidden="true">
-            <circle cx="120" cy="120" r={R} fill="none" strokeWidth="12" className="stroke-slate-200 dark:stroke-slate-800" />
+        <div className="relative mt-5 aspect-square w-full max-w-[18rem]">
+          <svg viewBox="0 0 280 280" className="h-full w-full -rotate-90" aria-hidden="true">
+            <circle cx="140" cy="140" r={R} fill="none" strokeWidth="10" className="stroke-surface-2" />
             <circle
-              cx="120"
-              cy="120"
+              cx="140"
+              cy="140"
               r={R}
               fill="none"
-              strokeWidth="12"
+              strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray={C}
               strokeDashoffset={C * (1 - progress)}
-              className={`transition-[stroke-dashoffset] duration-300 ${isWork ? 'stroke-indigo-500' : 'stroke-emerald-500'}`}
+              className={`transition-[stroke-dashoffset] duration-slow ease-out ${isWork ? 'stroke-primary' : 'stroke-success'}`}
             />
           </svg>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-6xl font-extrabold tabular-nums tracking-tight" role="timer" aria-live="off" dir="ltr">
-              {mmss(remaining)}
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="tabular text-timer" role="timer" aria-live="off" dir="ltr">{mmss(remaining)}</span>
+            <span className="mt-3 flex gap-1.5" aria-label={t('focus.cycle', { n: cycle, every })} role="img">
+              {Array.from({ length: every }, (_, i) => (
+                <span key={i} className={`h-2 w-2 rounded-full ${i < cycle ? (isWork ? 'bg-primary' : 'bg-success') : 'bg-line'}`} />
+              ))}
             </span>
           </div>
         </div>
-        <p className="muted mt-3 text-xs">{t('focus.cycle', { n: Math.min(workDone + (isWork ? 1 : 0), every) || 1, every })}</p>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          {running ? (
-            <button type="button" className="btn-primary min-w-[9rem] py-3 text-base" onClick={pause}>
-              <Icon name="pause" />
-              {t('focus.pause')}
-            </button>
-          ) : (
-            <button type="button" className="btn-primary min-w-[9rem] py-3 text-base" onClick={start}>
-              <Icon name="play" />
-              {started ? t('focus.resume') : t('focus.start')}
-            </button>
-          )}
-          <button type="button" className="btn-ghost" onClick={reset} disabled={!started}>
-            <Icon name="refresh" />
-            {t('focus.reset')}
+        {/* Contrôles : réinitialiser · démarrer / pause · passer */}
+        <div className="mt-6 flex items-center justify-center gap-6">
+          <button type="button" onClick={reset} disabled={!started} className="flex h-14 w-14 items-center justify-center rounded-full bg-surface text-fg ring-1 ring-line transition duration-fast hover:bg-surface-2 disabled:opacity-40" aria-label={t('focus.reset')}>
+            <Icon name="refresh" size={22} />
           </button>
-          <button type="button" className="btn-ghost" onClick={skip}>
-            <Icon name="skip" className="h-5 w-5 rtl:-scale-x-100" />
-            {t('focus.skip')}
+          <button
+            type="button"
+            onClick={running ? pause : start}
+            className="flex h-20 w-20 items-center justify-center rounded-full bg-primary text-primary-fg shadow-fab transition duration-fast active:scale-95"
+            aria-label={running ? t('focus.pause') : started ? t('focus.resume') : t('focus.start')}
+          >
+            <Icon name={running ? 'pause' : 'play'} size={32} strokeWidth={2} />
+          </button>
+          <button type="button" onClick={skip} className="flex h-14 w-14 items-center justify-center rounded-full bg-surface text-fg ring-1 ring-line transition duration-fast hover:bg-surface-2" aria-label={t('focus.skip')}>
+            <Icon name="skip" size={22} />
           </button>
         </div>
+        <p className="mt-3 text-small font-semibold text-muted">{running ? t('focus.pause') : started ? t('focus.resume') : t('focus.start')}</p>
       </section>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="card text-center">
-          <p className="text-4xl font-extrabold tabular-nums text-indigo-600 dark:text-indigo-300">{sessionsToday}</p>
-          <p className="muted mt-1 text-sm">{t('focus.sessions')}</p>
-          {/* Pastilles de sessions (8 max affichées) */}
-          <div className="mt-3 flex justify-center gap-1.5" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, i) => (
-              <span key={i} className={`h-2 w-2 rounded-full ${i < sessionsToday ? 'bg-primary' : 'bg-surface-2'}`} />
-            ))}
-          </div>
+      {/* Sessions du jour + conseils */}
+      <Card className="flex items-center gap-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-soft-fg">
+          <Icon name="flame" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="tabular text-heading">{t('focus.today', { n: sessionsToday })}</p>
+          <p className="text-caption text-muted">{translations[lang].focus.tips.join(' · ')}</p>
         </div>
-        <div className="card">
-          <p className="text-sm font-bold">{t('focus.tipsTitle')}</p>
-          <ul className="muted mt-2 space-y-1 text-sm">
-            {translations[lang].focus.tips.map((tip) => (
-              <li key={tip}>• {tip}</li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      </Card>
     </div>
   )
 }

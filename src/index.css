@@ -105,20 +105,3 @@
     scroll-behavior: auto !important;
   }
 }
-
-/*
- * Classes historiques, recâblées sur les tokens le temps de la migration
- * des vues vers les composants de src/ui/ (supprimées à la fin de la refonte).
- */
-@layer components {
-  .card { @apply rounded-card bg-surface p-5 shadow-card ring-1 ring-line; }
-  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control px-4 py-2.5 text-small font-semibold transition duration-fast active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45; }
-  .btn-primary { @apply btn bg-primary text-primary-fg hover:bg-primary/90; }
-  .btn-soft { @apply btn bg-primary-soft text-primary-soft-fg hover:bg-primary-soft/80; }
-  .btn-ghost { @apply btn text-fg hover:bg-surface-2; }
-  .btn-danger { @apply btn bg-danger text-danger-fg hover:bg-danger/90; }
-  .input { @apply block min-h-[44px] w-full rounded-control border-0 bg-surface-2 px-4 py-2.5 text-body text-fg ring-1 ring-inset ring-transparent placeholder:text-muted/80 focus:bg-surface focus:ring-2 focus:ring-ring; }
-  .label { @apply mb-1.5 block text-small font-semibold text-fg; }
-  .section-title { @apply text-heading text-fg; }
-  .muted { @apply text-muted; }
-}

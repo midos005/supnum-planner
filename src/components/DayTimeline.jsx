@@ -72,7 +72,7 @@ function Row({ kind, start, end, title, meta }) {
     <li className={`flex items-center gap-3 rounded-control px-3 ${kind === 'pause' ? 'min-h-[32px] text-caption' : 'min-h-[48px] text-small'} ${styles[kind]}`}>
       <Icon name={icon} size={kind === 'pause' ? 14 : 18} className={kind === 'pause' ? '' : 'opacity-80'} />
       <span className="min-w-0 flex-1 truncate font-semibold">
-        {title}
+        <bdi>{title}</bdi>
         {meta && <span className="font-normal opacity-80"> · {meta}</span>}
       </span>
       <span className="tabular shrink-0 font-medium opacity-90" dir="ltr">

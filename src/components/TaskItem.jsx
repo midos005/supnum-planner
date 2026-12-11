@@ -26,7 +26,6 @@ export default function TaskItem({ task, done, color, onToggle, state, actions }
   const isRecall = task.kind === 'recall'
   const title = isReview ? `${t('task.review')} · ${task.subject}` : task.title
   const meta = [
-    task.start ? `${formatTime(task.start)}–${formatTime(task.end)}` : null,
     isReview ? null : task.subject,
     isFinal ? t('task.final') : null,
     isRecall ? t('task.recall', { n: task.offset }) : null,
@@ -71,9 +70,14 @@ export default function TaskItem({ task, done, color, onToggle, state, actions }
           <span className="min-w-0 flex-1">
             <span className={`flex items-center gap-1.5 text-small font-semibold ${done ? 'text-muted line-through' : 'text-fg'}`}>
               {(isReview || isFinal || isRecall) && <Icon name={task.kind} size={16} className="text-muted" />}
-              <span className="truncate">{title}</span>
+              <span className="truncate" dir="auto">{title}</span>
             </span>
-            <span className="tabular block truncate text-caption text-muted">{meta.join(' · ')}</span>
+            <span className="tabular block truncate text-caption text-muted">
+              {/* Heures isolées en LTR : « 14:30–16:30 » reste lisible en arabe */}
+              {task.start && <bdi dir="ltr">{formatTime(task.start)}–{formatTime(task.end)}</bdi>}
+              {task.start && ' · '}
+              {meta.join(' · ')}
+            </span>
             {!done && (
               <span className="mt-0.5 flex items-center gap-1 text-caption font-medium text-primary">
                 <Icon name={METHOD_ICON[method]} size={14} />

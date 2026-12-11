@@ -34,6 +34,9 @@ async function newPage(colorScheme) {
   return { ctx, page }
 }
 
+/** Étape 2 de l'onboarding (rythme) → étape 3. */
+const nextFromRhythm = (page) => page.locator('#onb-hours').locator('xpath=ancestor::div[contains(@class,"space-y-6")][1]').locator('button').last().click()
+
 /** Prépare un état de démo (exemple chargé + 1 tâche cochée) une seule fois. */
 async function demoState() {
   const { ctx, page } = await newPage('light')
@@ -42,7 +45,8 @@ async function demoState() {
   await page.reload()
   await page.locator('#onb-name').fill('Aminetou')
   await page.locator('#onb-name').press('Enter')
-  await page.locator('[data-testid="load-sample"], button:has-text("exemple")').first().click()
+  await nextFromRhythm(page)
+  await page.locator('button:has-text("exemple")').first().click()
   await page.waitForTimeout(600)
   await page.locator('main input[type=checkbox]').first().evaluate((el) => el.click())
   await page.waitForTimeout(300)
@@ -52,7 +56,7 @@ async function demoState() {
 }
 
 const shoot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true })
-const nav = (page, i) => page.locator('nav[aria-label="Navigation"] button').nth(i).click()
+const nav = (page, i) => page.locator('nav[aria-label] button').nth(i).click()
 
 const base = await demoState()
 
@@ -71,19 +75,26 @@ for (const scheme of ['light', 'dark']) {
     await page.locator('#onb-name').press('Enter')
     await page.waitForTimeout(400)
     await shoot(page, `onboarding-2-${tag}`)
+    await nextFromRhythm(page)
+    await page.waitForTimeout(400)
+    await shoot(page, `onboarding-3-${tag}`)
 
     // Appli avec l'exemple
     await page.evaluate(([k, s]) => localStorage.setItem(k, JSON.stringify(s)), [KEY, { ...base, lang }])
     await page.reload()
     await page.waitForTimeout(600)
     await shoot(page, `today-${tag}`)
+    // Navigation : 0 Aujourd'hui · 1 Planning · 2 Ajouter · 3 Focus · 4 Plus
     await nav(page, 1); await page.waitForTimeout(400); await shoot(page, `planning-${tag}`)
-    await nav(page, 2); await page.waitForTimeout(400); await shoot(page, `deadlines-${tag}`)
+    await nav(page, 2); await page.waitForTimeout(500)
+    await page.screenshot({ path: path.join(OUT, `add-${tag}.png`) }); await page.keyboard.press('Escape'); await page.waitForTimeout(300)
     await nav(page, 3); await page.waitForTimeout(400); await shoot(page, `focus-${tag}`)
-    const methodsTab = page.locator('[role=tab]').nth(1)
-    if (await methodsTab.count()) { await methodsTab.click(); await page.waitForTimeout(300); await shoot(page, `methods-${tag}`) }
-    await nav(page, 4); await page.waitForTimeout(1500); await shoot(page, `stats-${tag}`)
-    await page.locator('header button[aria-pressed]').first().click(); await page.waitForTimeout(400); await shoot(page, `settings-${tag}`)
+    await page.locator('main fieldset label').nth(1).click(); await page.waitForTimeout(400); await shoot(page, `methods-${tag}`)
+    const more = async (i) => { await nav(page, 4); await page.waitForTimeout(300); await page.locator('main ul button').nth(i).click(); await page.waitForTimeout(500) }
+    await nav(page, 4); await page.waitForTimeout(300); await shoot(page, `more-${tag}`)
+    await more(0); await shoot(page, `deadlines-${tag}`)
+    await more(1); await page.waitForTimeout(1200); await shoot(page, `stats-${tag}`)
+    await more(2); await shoot(page, `settings-${tag}`)
     await ctx.close()
     console.log(`✓ ${tag}`)
   }

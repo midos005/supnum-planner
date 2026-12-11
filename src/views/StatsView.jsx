@@ -1,172 +1,138 @@
 /**
- * Vue « Stats » : heures révisées par matière (Recharts), série de jours, totaux.
+ * Vue « Statistiques » : série, total, Pomodoros ; heures par matière,
+ * temps prévu vs réel, répartition par méthode (Recharts).
+ * Chaque graphique a un équivalent texte pour les lecteurs d'écran et un état vide.
  */
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { translations } from '../i18n/translations.js'
-import { methodOf } from '../lib/methods.js'
 import { useI18n } from '../i18n/I18nContext.jsx'
+import { translations } from '../i18n/translations.js'
 import Icon from '../components/Icon.jsx'
+import { Card, EmptyState } from '../ui/index.js'
 import { formatHours } from '../lib/dates.js'
+import { methodOf } from '../lib/methods.js'
 import { hoursByMethod, hoursBySubject, plannedVsActual, streak } from '../lib/stats.js'
 import { usePrefersDark } from '../hooks/usePrefersDark.js'
 
+/** Couleurs résolues des tokens (Recharts dessine en SVG avec des attributs). */
+const PALETTE = {
+  light: { axis: '#475569', grid: '#E2E8F0', cursor: '#F1F5F9', tip: '#FFFFFF', tipFg: '#0F172A', planned: '#94A3B8', actual: '#0F766E', method: '#0F766E' },
+  dark: { axis: '#94A3B8', grid: '#334155', cursor: '#1E293B', tip: '#111827', tipFg: '#F1F5F9', planned: '#64748B', actual: '#2DD4BF', method: '#2DD4BF' },
+}
+
+/** Carte de graphique avec titre, aide et équivalent texte. */
+function ChartCard({ id, title, hint, empty, rows, height, children }) {
+  return (
+    <Card as="section" aria-labelledby={id}>
+      <h2 id={id} className="text-heading">{title}</h2>
+      {hint && <p className="mt-1 text-caption text-muted">{hint}</p>}
+      {empty ? (
+        empty
+      ) : (
+        <>
+          <div className="mt-4" style={{ height }} dir="ltr">
+            <ResponsiveContainer width="100%" height="100%">{children}</ResponsiveContainer>
+          </div>
+          <ul className="sr-only">{rows.map((r) => <li key={r}>{r}</li>)}</ul>
+        </>
+      )}
+    </Card>
+  )
+}
+
+/** Animations Recharts (JavaScript) coupées si l'utilisateur préfère moins de mouvement. */
+const animate = typeof window === 'undefined' || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
 export default function StatsView({ state, today, colorOf }) {
   const { t, lang, isRTL } = useI18n()
-  const dark = usePrefersDark()
+  const c = PALETTE[usePrefersDark() ? 'dark' : 'light']
   const data = hoursBySubject(state.completed)
   const total = data.reduce((s, d) => s + d.hours, 0)
   const days = streak(state, today)
   const pomos = Object.values(state.pomodoro).reduce((s, n) => s + n, 0)
-  const axis = dark ? '#cbd5e1' : '#475569'
-  const grid = dark ? '#1e293b' : '#e2e8f0'
   const pva = plannedVsActual(state)
-  const methodsList = translations[lang].methods.list
-  const byMethod = hoursByMethod(state, (task) => methodOf(task, state.methodOverrides)).map((d) => ({
-    ...d,
-    label: methodsList[d.method].name,
-  }))
-  const tooltipStyle = {
-    borderRadius: 16,
-    border: 'none',
-    background: dark ? '#0f172a' : '#fff',
-    color: dark ? '#f1f5f9' : '#0f172a',
-    boxShadow: '0 4px 20px rgb(0 0 0 / 0.12)',
-  }
-  // Prévu (indigo clair) / réel (vert) : contraste suffisant en clair et en sombre
-  const plannedColor = dark ? '#818cf8' : '#6366f1'
-  const actualColor = dark ? '#34d399' : '#059669'
+  const methods = translations[lang].methods.list
+  const byMethod = hoursByMethod(state, (task) => methodOf(task, state.methodOverrides)).map((d) => ({ ...d, label: methods[d.method].name }))
+
+  const tooltip = { borderRadius: 12, border: 'none', background: c.tip, color: c.tipFg, boxShadow: '0 8px 24px rgb(0 0 0 / 0.18)' }
+  const axisX = { tick: { fill: c.axis, fontSize: 12 }, axisLine: false, tickLine: false, reversed: isRTL, type: 'number' }
+  const axisY = (key, width) => ({ type: 'category', dataKey: key, width, orientation: isRTL ? 'right' : 'left', tick: { fill: c.axis, fontSize: 12, fontWeight: 600 }, axisLine: false, tickLine: false })
+  const fmt = (v) => formatHours(v, lang)
 
   const tiles = [
-    { icon: 'flame', value: days, label: t('stats.streakDays', { n: days }), color: 'text-orange-500' },
-    { icon: 'stats', value: formatHours(total, lang), label: t('stats.totalHours'), color: 'text-indigo-500' },
-    { icon: 'focus', value: pomos, label: t('stats.pomodoros'), color: 'text-emerald-500' },
+    { icon: 'flame', value: days, label: t('stats.streakDays', { n: days }) },
+    { icon: 'clock', value: formatHours(total, lang), label: t('stats.totalHours') },
+    { icon: 'focus', value: pomos, label: t('stats.pomodoros') },
   ]
+  const emptyBox = (text, icon = 'stats') => <EmptyState compact icon={icon} title={text} />
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-extrabold tracking-tight">{t('stats.title')}</h1>
+    <div className="space-y-5">
+      <h1 className="text-display">{t('stats.title')}</h1>
 
       <div className="grid grid-cols-3 gap-3">
         {tiles.map((tile) => (
-          <div key={tile.label} className="card p-4 text-center">
-            <Icon name={tile.icon} className={`mx-auto h-6 w-6 ${tile.color}`} />
-            <p className="mt-2 text-xl font-extrabold tabular-nums">{tile.value}</p>
-            <p className="muted mt-0.5 text-xs leading-tight">{tile.label}</p>
-          </div>
+          <Card key={tile.label} className="flex flex-col items-center p-4 text-center">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-primary-soft-fg">
+              <Icon name={tile.icon} />
+            </span>
+            <p className="tabular mt-2 text-title">{tile.value}</p>
+            <p className="text-micro text-muted">{tile.label}</p>
+          </Card>
         ))}
       </div>
 
-      <section className="card" aria-labelledby="stats-subjects">
-        <h2 id="stats-subjects" className="section-title">
-          {t('stats.bySubject')}
-        </h2>
-        {data.length === 0 ? (
-          <p className="muted mt-4">{t('stats.noData')}</p>
-        ) : (
-          <>
-            <div className="mt-4" style={{ height: Math.max(160, data.length * 56) }} dir="ltr">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
-                  <CartesianGrid horizontal={false} stroke={dark ? '#1e293b' : '#e2e8f0'} />
-                  <XAxis type="number" tick={{ fill: axis, fontSize: 12 }} axisLine={false} tickLine={false} allowDecimals reversed={isRTL} />
-                  <YAxis
-                    type="category"
-                    dataKey="subject"
-                    width={100}
-                    orientation={isRTL ? 'right' : 'left'}
-                    tick={{ fill: axis, fontSize: 13, fontWeight: 600 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    cursor={{ fill: dark ? '#1e293b' : '#f1f5f9' }}
-                    formatter={(v) => [formatHours(v, lang), t('stats.hoursAxis')]}
-                    contentStyle={{
-                      borderRadius: 16,
-                      border: 'none',
-                      background: dark ? '#0f172a' : '#fff',
-                      color: dark ? '#f1f5f9' : '#0f172a',
-                      boxShadow: '0 4px 20px rgb(0 0 0 / 0.12)',
-                    }}
-                  />
-                  <Bar dataKey="hours" radius={8} barSize={28}>
-                    {data.map((d) => (
-                      <Cell key={d.subject} fill={colorOf(d.subject)} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            {/* Équivalent texte du graphique pour les lecteurs d'écran */}
-            <ul className="sr-only">
-              {data.map((d) => (
-                <li key={d.subject}>
-                  {d.subject} : {formatHours(d.hours, lang)}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+      <ChartCard
+        id="stats-subjects"
+        title={t('stats.bySubject')}
+        empty={data.length === 0 && emptyBox(t('stats.noData'))}
+        rows={data.map((d) => `${d.subject} : ${fmt(d.hours)}`)}
+        height={Math.max(160, data.length * 52)}
+      >
+        <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
+          <CartesianGrid horizontal={false} stroke={c.grid} />
+          <XAxis {...axisX} />
+          <YAxis {...axisY('subject', 110)} />
+          <Tooltip cursor={{ fill: c.cursor }} formatter={(v) => [fmt(v), t('stats.hoursAxis')]} contentStyle={tooltip} />
+          <Bar isAnimationActive={animate} dataKey="hours" radius={6} barSize={22}>
+            {data.map((d) => <Cell key={d.subject} fill={colorOf(d.subject)} />)}
+          </Bar>
+        </BarChart>
+      </ChartCard>
 
-      {/* Temps prévu vs temps réel (tâches suivies avec le minuteur) */}
-      <section className="card" aria-labelledby="stats-pva">
-        <h2 id="stats-pva" className="section-title">{t('stats.plannedVsActual')}</h2>
-        <p className="muted mt-1 text-sm">{t('stats.pvaHint')}</p>
-        {pva.length === 0 ? (
-          <p className="muted mt-4">{t('stats.noFocus')}</p>
-        ) : (
-          <>
-            <div className="mt-4" style={{ height: Math.max(180, pva.length * 72 + 40) }} dir="ltr">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={pva} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
-                  <CartesianGrid horizontal={false} stroke={grid} />
-                  <XAxis type="number" tick={{ fill: axis, fontSize: 12 }} axisLine={false} tickLine={false} reversed={isRTL} />
-                  <YAxis type="category" dataKey="subject" width={100} orientation={isRTL ? 'right' : 'left'} tick={{ fill: axis, fontSize: 13, fontWeight: 600 }} axisLine={false} tickLine={false} />
-                  <Tooltip cursor={{ fill: dark ? '#1e293b' : '#f1f5f9' }} formatter={(v, name) => [formatHours(v, lang), name]} contentStyle={tooltipStyle} />
-                  <Legend wrapperStyle={{ color: axis, fontSize: 13 }} />
-                  <Bar dataKey="planned" name={t('stats.planned')} fill={plannedColor} radius={6} barSize={16} />
-                  <Bar dataKey="actual" name={t('stats.actual')} fill={actualColor} radius={6} barSize={16} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <ul className="sr-only">
-              {pva.map((d) => (
-                <li key={d.subject}>
-                  {d.subject} : {t('stats.planned')} {formatHours(d.planned, lang)}, {t('stats.actual')} {formatHours(d.actual, lang)}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+      <ChartCard
+        id="stats-pva"
+        title={t('stats.plannedVsActual')}
+        hint={t('stats.pvaHint')}
+        empty={pva.length === 0 && emptyBox(t('stats.noFocus'), 'focus')}
+        rows={pva.map((d) => `${d.subject} : ${t('stats.planned')} ${fmt(d.planned)}, ${t('stats.actual')} ${fmt(d.actual)}`)}
+        height={Math.max(190, pva.length * 70 + 44)}
+      >
+        <BarChart data={pva} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
+          <CartesianGrid horizontal={false} stroke={c.grid} />
+          <XAxis {...axisX} />
+          <YAxis {...axisY('subject', 110)} />
+          <Tooltip cursor={{ fill: c.cursor }} formatter={(v, n) => [fmt(v), n]} contentStyle={tooltip} />
+          <Legend wrapperStyle={{ color: c.axis, fontSize: 12 }} />
+          <Bar isAnimationActive={animate} dataKey="planned" name={t('stats.planned')} fill={c.planned} radius={6} barSize={14} />
+          <Bar isAnimationActive={animate} dataKey="actual" name={t('stats.actual')} fill={c.actual} radius={6} barSize={14} />
+        </BarChart>
+      </ChartCard>
 
-      {/* Répartition par méthode */}
-      <section className="card" aria-labelledby="stats-methods">
-        <h2 id="stats-methods" className="section-title">{t('stats.byMethod')}</h2>
-        {byMethod.length === 0 ? (
-          <p className="muted mt-4">{t('stats.noData')}</p>
-        ) : (
-          <>
-            <div className="mt-4" style={{ height: Math.max(160, byMethod.length * 56) }} dir="ltr">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={byMethod} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
-                  <CartesianGrid horizontal={false} stroke={grid} />
-                  <XAxis type="number" tick={{ fill: axis, fontSize: 12 }} axisLine={false} tickLine={false} reversed={isRTL} />
-                  <YAxis type="category" dataKey="label" width={150} orientation={isRTL ? 'right' : 'left'} tick={{ fill: axis, fontSize: 12, fontWeight: 600 }} axisLine={false} tickLine={false} />
-                  <Tooltip cursor={{ fill: dark ? '#1e293b' : '#f1f5f9' }} formatter={(v) => [formatHours(v, lang), t('stats.hoursAxis')]} contentStyle={tooltipStyle} />
-                  <Bar dataKey="hours" fill={dark ? '#34d399' : '#10b981'} radius={8} barSize={24} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <ul className="sr-only">
-              {byMethod.map((d) => (
-                <li key={d.method}>{d.label} : {formatHours(d.hours, lang)}</li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+      <ChartCard
+        id="stats-methods"
+        title={t('stats.byMethod')}
+        empty={byMethod.length === 0 && emptyBox(t('stats.noData'), 'chapter')}
+        rows={byMethod.map((d) => `${d.label} : ${fmt(d.hours)}`)}
+        height={Math.max(160, byMethod.length * 52)}
+      >
+        <BarChart data={byMethod} layout="vertical" margin={{ top: 4, right: 16, bottom: 4, left: 8 }}>
+          <CartesianGrid horizontal={false} stroke={c.grid} />
+          <XAxis {...axisX} />
+          <YAxis {...axisY('label', 140)} />
+          <Tooltip cursor={{ fill: c.cursor }} formatter={(v) => [fmt(v), t('stats.hoursAxis')]} contentStyle={tooltip} />
+          <Bar isAnimationActive={animate} dataKey="hours" fill={c.method} radius={6} barSize={22} />
+        </BarChart>
+      </ChartCard>
     </div>
   )
 }

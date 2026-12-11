@@ -237,6 +237,8 @@ export const translations = {
       workDone: 'Session terminée ! Prends 5 minutes de pause',
       breakDone: 'Pause terminée, on reprend ?',
       tipsTitle: 'Pendant la session',
+      howTo: 'Comment faire ?',
+      today: "{n} session(s) aujourd'hui",
       tips: ['Téléphone hors de portée', 'Un seul onglet ouvert', 'Une bouteille d’eau à côté'],
     },
 
@@ -665,6 +667,8 @@ export const translations = {
       workDone: 'انتهت الجلسة! خذ 5 دقائق راحة',
       breakDone: 'انتهت الاستراحة، هل نواصل؟',
       tipsTitle: 'أثناء الجلسة',
+      howTo: 'كيف أطبقها؟',
+      today: '{n} جلسات اليوم',
       tips: ['الهاتف بعيدًا عنك', 'نافذة واحدة مفتوحة', 'قارورة ماء بجانبك'],
     },
 

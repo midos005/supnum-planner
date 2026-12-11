@@ -41,9 +41,10 @@ function NextTask({ task, state, colorOf, actions }) {
         <div className="flex items-start gap-3">
           <span className="mt-1 h-10 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: colorOf(task.subject) }} aria-hidden="true" />
           <div className="min-w-0">
-            <p className="text-title">{title}</p>
+            <p className="text-title"><bdi>{title}</bdi></p>
             <p className="tabular mt-1 text-small opacity-90">
-              {task.start && `${formatTime(task.start)}–${formatTime(task.end)} · `}
+              {task.start && <bdi dir="ltr">{formatTime(task.start)}–{formatTime(task.end)}</bdi>}
+              {task.start && ' · '}
               {task.kind !== 'review' && `${task.subject} · `}
               {formatHours(task.hours, lang)}
             </p>
