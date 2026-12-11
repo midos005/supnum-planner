@@ -2,7 +2,7 @@
  * Une tâche du planning avec sa case à cocher (vraie checkbox = accessible au clavier).
  */
 import { useI18n } from '../i18n/I18nContext.jsx'
-import { formatHours } from '../lib/dates.js'
+import { formatHours, formatTime } from '../lib/dates.js'
 import Icon from './Icon.jsx'
 
 export default function TaskItem({ task, done, color, onToggle }) {
@@ -11,6 +11,7 @@ export default function TaskItem({ task, done, color, onToggle }) {
   const isFinal = task.kind === 'final'
   const title = isReview ? t('task.review') : task.title
   const meta = [
+    task.start ? `${formatTime(task.start)}–${formatTime(task.end)}` : null,
     task.subject,
     isFinal ? t('task.final') : null,
     task.session && task.sessions > 1 ? t('task.session', { n: task.session, total: task.sessions }) : null,

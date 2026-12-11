@@ -21,6 +21,7 @@
 import { addDays, dateRange, weekday } from './dates.js'
 import { toMin } from './time.js'
 import { defaultSettings } from './storage.js'
+import { assignSlots, slotCapacity } from './slots.js'
 
 export const STEP = 30 // granularité des morceaux (minutes)
 /** Durée d'un chapitre selon la difficulté : 1 h, 1 h 30, 2 h. */
@@ -31,7 +32,7 @@ export const REVIEW_MIN = { 1: 60, 2: 90, 3: 120 }
 export const SESSION_MAX = 120
 
 /** Version du format de planning : un planning plus ancien est régénéré au démarrage. */
-export const PLAN_VERSION = 2
+export const PLAN_VERSION = 3
 
 export const DEADLINE_TYPES = ['exam', 'assignment', 'lab']
 export const isDeadline = (item) => DEADLINE_TYPES.includes(item.type)
@@ -99,9 +100,10 @@ export function assignmentPieces(item) {
  * @param {string} p.startDate  premier jour (aujourd'hui)
  * @param {object} [p.doneMin]  minutes déjà faites par morceau { 'itemId:pieceId': min }
  * @param {Array}  [p.locked]   tâches déjà cochées aujourd'hui, conservées telles quelles
- * @param {object} [p.capacity] (date) => minutes disponibles en plus du maximum (étape 2)
+ * @param {number} [p.nowMin]   minutes écoulées aujourd'hui (on ne planifie pas dans le passé)
+ * @param {boolean}[p.slots]    seconde passe horaire (true par défaut)
  */
-export function generatePlan({ items, settings: rawSettings, startDate, doneMin = {}, locked = [], capacity }) {
+export function generatePlan({ items, settings: rawSettings, startDate, doneMin = {}, locked = [], nowMin = 0, slots = true }) {
   const settings = { ...defaultSettings(), ...rawSettings }
   const deadlines = sortItems(items.filter(isDeadline)).filter((e) => e.date >= startDate)
   if (deadlines.length === 0) return { planVersion: PLAN_VERSION, generatedOn: startDate, days: [], unplanned: [] }
@@ -118,8 +120,16 @@ export function generatePlan({ items, settings: rawSettings, startDate, doneMin 
   }
   const isExamDay = (i) => Boolean(examIdsByDate[dates[i]])
 
-  // Capacité (minutes) : maximum du jour, éventuellement réduit par les créneaux libres.
-  const cap = dates.map((d) => Math.min(maxMinutesFor(settings, d), capacity ? capacity(d) : Infinity))
+  // Capacité (minutes) : le maximum du jour, limité par le temps réellement libre
+  // (cours, examens, heure de coucher, pauses ; et pas avant « maintenant » aujourd'hui).
+  const lockedBusy = (d) =>
+    locked.filter((t) => t.date === d && t.start && t.end).map((t) => ({ start: toMin(t.start), end: toMin(t.end) }))
+  const cap = dates.map((d) => {
+    const max = maxMinutesFor(settings, d)
+    if (!slots) return max
+    const free = slotCapacity(d, items, settings, { from: d === startDate ? nowMin : 0, extraBusy: lockedBusy(d) })
+    return Math.min(max, free)
+  })
   const tasks = dates.map(() => [])
 
   // 0. Tâches déjà faites aujourd'hui : gardées, leur durée est retirée de la capacité.
@@ -273,8 +283,19 @@ export function generatePlan({ items, settings: rawSettings, startDate, doneMin 
     list.forEach((t, n) => Object.assign(t, { part: n + 1, parts: list.length }))
   }
 
-  // 4. Ce qui n'a pas pu être placé.
-  const unplanned = []
+  // 4. Seconde passe : un horaire précis pour chaque tâche.
+  const timeline = dates.map(() => ({ busy: [], breaks: [] }))
+  const unfitTasks = []
+  if (slots)
+    dates.forEach((d, i) => {
+      const r = assignSlots(d, tasks[i], items, settings, { from: i === 0 ? nowMin : 0 })
+      tasks[i] = r.tasks
+      timeline[i] = { busy: r.busy, breaks: r.breaks }
+      unfitTasks.push(...r.unfit)
+    })
+
+  // 5. Ce qui n'a pas pu être placé (pas assez de jours, ou aucun créneau libre).
+  const unplanned = unfitTasks.map((t) => ({ itemId: t.itemId, subject: t.subject, title: t.title, hours: t.hours, reason: 'slot' }))
   for (const job of jobs)
     for (const p of job.pieces)
       if (p.remaining > 0)
@@ -288,7 +309,10 @@ export function generatePlan({ items, settings: rawSettings, startDate, doneMin 
       date,
       examIds: examIdsByDate[date] || [],
       dueIds: dueIdsByDate[date] || [],
-      tasks: tasks[i].sort((a, b) => (order[a.kind] ?? 1) - (order[b.kind] ?? 1)),
+      // Avec horaires : ordre chronologique ; sinon révision / finalisation d'abord.
+      tasks: slots ? tasks[i] : tasks[i].sort((a, b) => (order[a.kind] ?? 1) - (order[b.kind] ?? 1)),
+      busy: timeline[i].busy,
+      breaks: timeline[i].breaks,
     })),
     unplanned,
   }
@@ -337,6 +361,7 @@ export function doneMinutes(completed) {
  * Régénère le planning à partir d'aujourd'hui en tenant compte de ce qui est déjà fait.
  */
 export function replan(state, today, extra = {}) {
+  // extra : { nowMin } (minutes écoulées aujourd'hui)
   const locked = Object.values(state.completed)
     .map((c) => c.task)
     .filter((t) => t.date === today)

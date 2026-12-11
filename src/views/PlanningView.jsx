@@ -2,7 +2,7 @@
  * Vue « Planning » : tous les jours jusqu'au dernier examen, jours d'examen en rouge.
  */
 import { useI18n } from '../i18n/I18nContext.jsx'
-import TaskItem from '../components/TaskItem.jsx'
+import { Agenda, TimelineBar } from '../components/DayTimeline.jsx'
 import Icon from '../components/Icon.jsx'
 import { formatHours, formatShortDate, formatTime } from '../lib/dates.js'
 
@@ -71,15 +71,13 @@ export default function PlanningView({ state, today, colorOf, actions }) {
                 </p>
               ))}
 
-              {day.tasks.length > 0 ? (
-                <ul className="mt-2 space-y-1">
-                  {day.tasks.map((task) => (
-                    <TaskItem key={task.id} task={task} done={Boolean(state.completed[task.id])} color={colorOf(task.subject)} onToggle={() => actions.toggleTask(task)} />
-                  ))}
-                </ul>
-              ) : (
-                !isExam && <p className="muted mt-2 px-3 text-sm">{t('planning.rest')}</p>
+              {(day.tasks.length > 0 || (day.busy || []).length > 0) && (
+                <div className="mt-3 space-y-2">
+                  <TimelineBar day={day} settings={state.settings} colorOf={colorOf} />
+                  <Agenda day={day} state={state} colorOf={colorOf} actions={actions} />
+                </div>
               )}
+              {day.tasks.length === 0 && !isExam && <p className="muted mt-2 px-3 text-sm">{t('planning.rest')}</p>}
             </li>
           )
         })}

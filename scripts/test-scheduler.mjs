@@ -8,6 +8,8 @@ import {
 import { buildSampleItems } from '../src/lib/sampleData.js'
 import { addDays } from '../src/lib/dates.js'
 import { migrateV1, defaultSettings } from '../src/lib/storage.js'
+import { busyBlocks, BREAK_MIN, EXAM_MARGIN } from '../src/lib/slots.js'
+import { toMin } from '../src/lib/time.js'
 
 let passed = 0
 let section = ''
@@ -113,6 +115,70 @@ test('règle du jour J aussi pour un devoir : il démarre avant la série d’ex
   const plan = generatePlan({ items, settings: settings(), startDate: '2026-12-12' })
   checkRules(plan, items, 4, 'jour J devoir')
   assert.equal(plan.unplanned.length, 0)
+})
+
+group('Horaires précis (seconde passe)')
+/** Vérifie les horaires d'un planning. */
+function checkSlots(plan, items, st, label) {
+  const win = { start: toMin(st.dayStart), end: Math.min(toMin(st.dayEnd), toMin(st.bedtime)) }
+  for (const day of plan.days) {
+    const busy = busyBlocks(day.date, items)
+    const sorted = [...day.tasks].sort((a, b) => toMin(a.start) - toMin(b.start))
+    sorted.forEach((t, k) => {
+      assert.ok(t.start && t.end, `${label} ${t.id} sans horaire`)
+      const s = toMin(t.start), e = toMin(t.end)
+      assert.equal(e - s, Math.round(t.hours * 60), `${label} ${t.id} durée incohérente`)
+      assert.ok(s >= win.start && e <= win.end, `${label} ${t.id} hors fenêtre (${t.start}-${t.end})`)
+      for (const b of busy) assert.ok(e <= b.start || s >= b.end, `${label} ${t.id} chevauche ${b.kind} ${b.subject}`)
+      if (k > 0) assert.ok(s - toMin(sorted[k - 1].end) >= 10, `${label} ${day.date}: pas de pause entre ${sorted[k - 1].id} et ${t.id}`)
+    })
+  }
+}
+for (const start of ['2026-12-11', '2026-12-08', '2026-12-13']) {
+  const items = buildSampleItems(start)
+  const st = settings()
+  const plan = generatePlan({ items, settings: st, startDate: start })
+  test(`départ ${start} : aucun chevauchement (cours, examens − 1 h), pauses, fenêtre respectée`, () => checkSlots(plan, items, st, start))
+  test(`départ ${start} : la finalisation du jour de rendu finit avant l'heure de rendu`, () => {
+    for (const t of allTasks(plan).filter((x) => x.kind === 'final')) {
+      const item = items.find((i) => i.id === t.itemId)
+      if (t.date === item.date) assert.ok(toMin(t.end) <= toMin(item.time) - 30, `${t.id} finit à ${t.end}, rendu ${item.time}`)
+    }
+  })
+}
+test('heure de coucher avancée (20:00) : aucune tâche après', () => {
+  const items = buildSampleItems('2026-12-08')
+  const st = settings({ bedtime: '20:00' })
+  const plan = generatePlan({ items, settings: st, startDate: '2026-12-08' })
+  for (const t of allTasks(plan)) assert.ok(toMin(t.end) <= toMin('20:00'), `${t.id} finit à ${t.end}`)
+  checkSlots(plan, items, st, 'coucher 20:00')
+})
+test('journée courte (08:00–12:00) avec un cours : la capacité baisse, rien ne chevauche', () => {
+  const items = [
+    { id: 'e', type: 'exam', subject: 'A', date: '2026-12-16', time: '09:00', difficulty: 3, chapters: ['1', '2', '3'].map((t, i) => ({ id: `c${i}`, title: t })) },
+    { id: 'k', type: 'class', subject: 'Cours', weekday: 5, start: '08:00', end: '11:00' }, // vendredi
+  ]
+  const st = settings({ dayStart: '08:00', dayEnd: '12:00' })
+  const plan = generatePlan({ items, settings: st, startDate: '2026-12-11' })
+  checkSlots(plan, items, st, 'courte')
+  assert.ok(Math.round(plan.days[0].tasks.reduce((s, t) => s + t.hours * 60, 0)) <= 60, 'vendredi : 1 h libre seulement')
+})
+test('aujourd’hui à 20:30 : rien n’est placé dans le passé', () => {
+  const items = buildSampleItems('2026-12-11')
+  const plan = generatePlan({ items, settings: settings(), startDate: '2026-12-11', nowMin: toMin('20:30') })
+  for (const t of plan.days[0].tasks) assert.ok(toMin(t.start) >= toMin('20:30'), `${t.id} à ${t.start}`)
+})
+test('pas de créneau assez long → la tâche est signalée (unplanned), pas tronquée', () => {
+  const items = [{ id: 'e', type: 'exam', subject: 'A', date: '2026-12-13', time: '09:00', difficulty: 3, chapters: [{ id: 'c0', title: 'Long' }] }]
+  // fenêtre de 45 min seulement : un chapitre de 2 h ne rentre jamais
+  const plan = generatePlan({ items, settings: settings({ dayStart: '08:00', dayEnd: '08:45' }), startDate: '2026-12-11' })
+  assert.ok(plan.unplanned.length > 0)
+  for (const t of allTasks(plan)) assert.ok(toMin(t.end) <= toMin('08:45'))
+})
+test(`pause de ${BREAK_MIN} min et marge de ${EXAM_MARGIN} min avant un examen`, () => {
+  assert.ok(BREAK_MIN >= 10 && BREAK_MIN <= 15)
+  const b = busyBlocks('2026-12-14', [{ id: 'e', type: 'exam', date: '2026-12-14', time: '09:00', duration: 2 }])
+  assert.deepEqual([b[0].start, b[0].end], [toMin('08:00'), toMin('11:00')])
 })
 
 group('Cas limites')

@@ -19,6 +19,7 @@ import { buildSampleItems } from './lib/sampleData.js'
 import { subjectColor } from './lib/colors.js'
 import { usePomodoro } from './hooks/usePomodoro.js'
 import { useToday } from './hooks/useToday.js'
+import { nowMinutes } from './lib/time.js'
 
 // La vue Stats (Recharts, ~350 ko) n'est chargée qu'à la première ouverture.
 const StatsView = lazy(() => import('./views/StatsView.jsx'))
@@ -34,7 +35,9 @@ export default function App() {
   // (ex. utilisateur v1 migré). Les tâches cochées sont conservées par replan().
   useEffect(() => {
     setState((s) =>
-      s.items.some(isDeadline) && s.plan?.planVersion !== PLAN_VERSION ? { ...s, plan: replan(s, today) } : s,
+      s.items.some(isDeadline) && s.plan?.planVersion !== PLAN_VERSION
+        ? { ...s, plan: replan(s, today, { nowMin: nowMinutes() }) }
+        : s,
     )
   }, [today])
 
@@ -53,7 +56,7 @@ export default function App() {
     (fn) =>
       setState((s) => {
         const next = fn(s)
-        return { ...next, plan: next.items.some(isDeadline) ? replan(next, today) : null }
+        return { ...next, plan: next.items.some(isDeadline) ? replan(next, today, { nowMin: nowMinutes() }) : null }
       }),
     [today],
   )
@@ -82,6 +85,7 @@ export default function App() {
       setLang: (lang) => setState((s) => ({ ...s, lang })),
       setName: (name) => setState((s) => ({ ...s, name })),
       setMaxHours: (maxHours) => updateAndReplan((s) => ({ ...s, settings: { ...s.settings, maxHours } })),
+      setSettings: (patch) => updateAndReplan((s) => ({ ...s, settings: { ...s.settings, ...patch } })),
       addItem: (item) => updateAndReplan((s) => ({ ...s, items: [...s.items, item] })),
       updateItem: (item) => updateAndReplan((s) => ({ ...s, items: s.items.map((e) => (e.id === item.id ? item : e)) })),
       deleteItem: (id) =>

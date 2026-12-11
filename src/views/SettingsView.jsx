@@ -5,12 +5,29 @@ import { useState } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import Icon from '../components/Icon.jsx'
-import { formatHours } from '../lib/dates.js'
+import { formatHours, weekdayName } from '../lib/dates.js'
+import { toMin } from '../lib/time.js'
+
+const WEEK = [1, 2, 3, 4, 5, 6, 0]
+const HOUR_OPTIONS = Array.from({ length: 21 }, (_, i) => i / 2) // 0 à 10 h
 
 export default function SettingsView({ state, actions }) {
   const { t, lang } = useI18n()
   const [dialog, setDialog] = useState(null) // 'reset' | 'sample' | null
   const [name, setName] = useState(state.name)
+  const st = state.settings
+  const [win, setWin] = useState({ dayStart: st.dayStart, dayEnd: st.dayEnd, bedtime: st.bedtime })
+  const [winError, setWinError] = useState('')
+
+  /** Enregistre les horaires (le planning est régénéré). */
+  const saveWindow = (patch) => {
+    const next = { ...win, ...patch }
+    setWin(next)
+    if (!next.dayStart || !next.dayEnd || !next.bedtime) return
+    if (toMin(next.dayEnd) <= toMin(next.dayStart)) return setWinError(t('set.errWindow'))
+    setWinError('')
+    actions.setSettings(next)
+  }
 
   return (
     <div className="space-y-6">
@@ -71,6 +88,48 @@ export default function SettingsView({ state, actions }) {
             ))}
           </div>
         </div>
+      </section>
+
+      {/* Disponibilités : horaires et maximum par jour de semaine */}
+      <section className="card space-y-4" aria-labelledby="set-availability">
+        <div>
+          <h2 id="set-availability" className="section-title">{t('set.availability')}</h2>
+          <p className="muted mt-1 text-sm">{t('set.availabilityHint')}</p>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          {['dayStart', 'dayEnd', 'bedtime'].map((k) => (
+            <div key={k}>
+              <label htmlFor={`set-${k}`} className="label">{t(`set.${k}`)}</label>
+              <input id={`set-${k}`} type="time" className="input px-3" value={win[k]} onChange={(e) => saveWindow({ [k]: e.target.value })} />
+            </div>
+          ))}
+        </div>
+        {winError && <p role="alert" className="text-sm font-medium text-rose-700 dark:text-rose-300">{winError}</p>}
+
+        <fieldset>
+          <legend className="label">{t('set.perDay')}</legend>
+          <p className="muted -mt-1 mb-2 text-xs">{t('set.perDayHint')}</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {WEEK.map((d) => (
+              <div key={d} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-3 py-1 dark:bg-slate-800/60">
+                <label htmlFor={`set-day-${d}`} className="text-sm font-medium">{weekdayName(d, lang)}</label>
+                <select
+                  id={`set-day-${d}`}
+                  className="input w-36 bg-white py-1.5 dark:bg-slate-900"
+                  value={st.maxHoursByDay?.[d] ?? ''}
+                  onChange={(e) =>
+                    actions.setSettings({ maxHoursByDay: { ...st.maxHoursByDay, [d]: e.target.value === '' ? null : Number(e.target.value) } })
+                  }
+                >
+                  <option value="">{t('set.default')} ({formatHours(st.maxHours, lang)})</option>
+                  {HOUR_OPTIONS.map((h) => (
+                    <option key={h} value={h}>{h === 0 ? (lang === 'ar' ? '0 س' : '0 h') : formatHours(h, lang)}</option>
+                  ))}
+                </select>
+              </div>
+            ))}
+          </div>
+        </fieldset>
       </section>
 
       <section className="card space-y-3">

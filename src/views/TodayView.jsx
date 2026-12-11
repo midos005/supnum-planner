@@ -5,12 +5,14 @@
 import { useI18n } from '../i18n/I18nContext.jsx'
 import { translations } from '../i18n/translations.js'
 import ProgressBar from '../components/ProgressBar.jsx'
-import TaskItem from '../components/TaskItem.jsx'
+import { Agenda, TimelineBar } from '../components/DayTimeline.jsx'
 import CountdownCard from '../components/CountdownCard.jsx'
 import WellbeingCard from '../components/WellbeingCard.jsx'
 import Icon from '../components/Icon.jsx'
 import { formatHours, formatLongDate, formatTime } from '../lib/dates.js'
 import { globalProgress, lateTasks, studiedToday, tasksForDate } from '../lib/stats.js'
+import { busyBlocks } from '../lib/slots.js'
+import { fromMin } from '../lib/time.js'
 import { isDeadline, sortItems } from '../lib/scheduler.js'
 
 /** Message d'encouragement selon la progression du jour. */
@@ -23,6 +25,13 @@ function encouragement(lang, ratio, hasTasks, name, seed) {
 export default function TodayView({ state, today, colorOf, actions }) {
   const { t, lang } = useI18n()
   const tasks = tasksForDate(state.plan, today)
+  // Journée du planning (ou journée « vide » avec les cours du jour)
+  const day = state.plan?.days.find((d) => d.date === today) || {
+    date: today,
+    tasks: [],
+    breaks: [],
+    busy: busyBlocks(today, state.items).map((b) => ({ ...b, start: fromMin(b.start), end: fromMin(b.end) })),
+  }
   const done = tasks.filter((x) => state.completed[x.id]).length
   const dayRatio = tasks.length ? done / tasks.length : 0
   const global = globalProgress(state, today)
@@ -114,14 +123,12 @@ export default function TodayView({ state, today, colorOf, actions }) {
             <h2 id="today-tasks" className="section-title px-3 pb-2">
               {t('today.tasksTitle')}
             </h2>
-            {tasks.length === 0 ? (
-              <p className="muted px-3 pb-2">{t('today.noTasks')}</p>
-            ) : (
-              <ul className="space-y-1">
-                {tasks.map((task) => (
-                  <TaskItem key={task.id} task={task} done={Boolean(state.completed[task.id])} color={colorOf(task.subject)} onToggle={() => actions.toggleTask(task)} />
-                ))}
-              </ul>
+            {tasks.length === 0 && <p className="muted px-3 pb-2">{t('today.noTasks')}</p>}
+            {(tasks.length > 0 || day.busy.length > 0) && (
+              <div className="space-y-3">
+                <TimelineBar day={day} settings={state.settings} colorOf={colorOf} />
+                <Agenda day={day} state={state} colorOf={colorOf} actions={actions} showBreaks />
+              </div>
             )}
           </section>
 

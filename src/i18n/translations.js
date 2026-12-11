@@ -92,7 +92,7 @@ export const translations = {
       addExam: 'Ajouter une échéance',
       upcoming: 'Prochaines échéances',
       dueToday: 'À rendre aujourd’hui : {title} à {time}.',
-      unplanned: "Il manque {hours} pour tout réviser. Augmente ton maximum par jour dans les réglages ou réduis les chapitres.",
+      unplanned: "Il manque {hours} pour tout faire. Augmente ton maximum par jour ou élargis tes horaires dans les réglages, ou réduis le travail.",
     },
     encourage: {
       start: ['Un chapitre à la fois, {name}. Tu peux le faire !', 'Commence par 25 minutes, le reste suivra.'],
@@ -110,6 +110,13 @@ export const translations = {
       chapter: 'Chapitre',
       part: 'partie {part}/{parts}',
       markDone: 'Marquer « {title} » comme fait',
+    },
+
+    // Frise horaire
+    timeline: {
+      title: 'Ma journée',
+      pause: 'Pause',
+      examBlock: 'examen (+ 1 h avant)',
     },
 
     // Planning
@@ -220,6 +227,15 @@ export const translations = {
       cancel: 'Annuler',
       saved: 'Enregistré ✓',
       about: 'Créé pour Ryze Hacks 2026 · Wellbeing & Productivity',
+      availability: 'Disponibilités',
+      availabilityHint: 'Le planning place chaque tâche dans ces horaires, en évitant tes cours et tes examens, avec une pause entre deux blocs.',
+      dayStart: 'Début de journée',
+      dayEnd: 'Fin de journée',
+      bedtime: 'Heure de coucher',
+      perDay: 'Maximum par jour de la semaine',
+      perDayHint: '« Par défaut » reprend le maximum ci-dessus.',
+      default: 'Par défaut',
+      errWindow: 'La fin de journée doit être après le début.',
     },
   },
 
@@ -304,7 +320,7 @@ export const translations = {
       addExam: 'إضافة موعد',
       upcoming: 'المواعيد القادمة',
       dueToday: 'للتسليم اليوم: {title} على الساعة {time}.',
-      unplanned: 'ينقصك {hours} لمراجعة كل شيء. زد الحد الأقصى اليومي في الإعدادات أو قلّل الفصول.',
+      unplanned: 'ينقصك {hours} لإنجاز كل شيء. زد الحد الأقصى اليومي أو وسّع أوقاتك في الإعدادات، أو قلّل العمل.',
     },
     encourage: {
       start: ['فصل واحد في كل مرة يا {name}. تستطيع ذلك!', 'ابدأ بـ 25 دقيقة، والباقي سيأتي.'],
@@ -321,6 +337,12 @@ export const translations = {
       chapter: 'فصل',
       part: 'الجزء {part}/{parts}',
       markDone: 'تحديد «{title}» كمنجز',
+    },
+
+    timeline: {
+      title: 'يومي',
+      pause: 'استراحة',
+      examBlock: 'امتحان (+ ساعة قبله)',
     },
 
     planning: {
@@ -425,6 +447,15 @@ export const translations = {
       cancel: 'إلغاء',
       saved: 'تم الحفظ ✓',
       about: 'صُمم لـ Ryze Hacks 2026 · الراحة والإنتاجية',
+      availability: 'أوقات التوفر',
+      availabilityHint: 'يضع الجدول كل مهمة ضمن هذه الأوقات، متجنبًا دروسك وامتحاناتك، مع استراحة بين كل حصتين.',
+      dayStart: 'بداية اليوم',
+      dayEnd: 'نهاية اليوم',
+      bedtime: 'وقت النوم',
+      perDay: 'الحد الأقصى حسب أيام الأسبوع',
+      perDayHint: '«افتراضي» يستعمل الحد الأقصى أعلاه.',
+      default: 'افتراضي',
+      errWindow: 'يجب أن تكون نهاية اليوم بعد بدايته.',
     },
   },
 }
