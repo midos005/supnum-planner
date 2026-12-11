@@ -10,7 +10,7 @@ import { translations } from '../i18n/translations.js'
 import Icon from '../components/Icon.jsx'
 import MethodsLibrary from '../components/MethodsLibrary.jsx'
 import { formatHours } from '../lib/dates.js'
-import { methodOf } from '../lib/methods.js'
+import { METHOD_ICON, methodOf } from '../lib/methods.js'
 import { actualMinutes } from '../lib/stats.js'
 
 function mmss(sec) {
@@ -67,7 +67,7 @@ function FocusTaskCard({ task, state, onFinish, onClear }) {
       </p>
       <details className="rounded-2xl bg-indigo-50 p-3 dark:bg-indigo-500/10">
         <summary className="flex min-h-[32px] cursor-pointer items-center gap-2 text-sm font-semibold text-indigo-900 dark:text-indigo-100">
-          <span aria-hidden="true">{m.icon}</span>
+          <Icon name={METHOD_ICON[methodOf(task, state.methodOverrides)]} size={18} />
           {t('focus.task.method')} : {m.name}
         </summary>
         <p className="mt-2 text-sm text-indigo-900 dark:text-indigo-100">{m.short}</p>
@@ -218,9 +218,12 @@ function Timer({ pomodoro, sessionsToday, focusTask, state, actions }) {
         <div className="card text-center">
           <p className="text-4xl font-extrabold tabular-nums text-indigo-600 dark:text-indigo-300">{sessionsToday}</p>
           <p className="muted mt-1 text-sm">{t('focus.sessions')}</p>
-          <p className="mt-2 text-lg" aria-hidden="true">
-            {'🍅'.repeat(Math.min(sessionsToday, 8))}
-          </p>
+          {/* Pastilles de sessions (8 max affichées) */}
+          <div className="mt-3 flex justify-center gap-1.5" aria-hidden="true">
+            {Array.from({ length: 8 }, (_, i) => (
+              <span key={i} className={`h-2 w-2 rounded-full ${i < sessionsToday ? 'bg-primary' : 'bg-surface-2'}`} />
+            ))}
+          </div>
         </div>
         <div className="card">
           <p className="text-sm font-bold">{t('focus.tipsTitle')}</p>

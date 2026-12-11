@@ -6,7 +6,7 @@
  */
 import { useId, useState } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
-import { translations } from '../i18n/translations.js'
+import Icon from './Icon.jsx'
 import { weekdayName } from '../lib/dates.js'
 import { toMin } from '../lib/time.js'
 
@@ -30,7 +30,7 @@ function Segmented({ name, legend, options, value, onChange, cols = 3 }) {
             }`}
           >
             <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
-            {o.icon && <span aria-hidden="true">{o.icon}</span>}
+            {o.icon && <Icon name={o.icon} size={18} />}
             <span>{o.label}</span>
           </label>
         ))}
@@ -99,7 +99,7 @@ export default function ItemForm({ initial, today, onSubmit, onCancel, defaultTy
     return onSubmit({ id, type, title: title.trim(), subject: subject.trim(), date, time: time || '18:00', hours: Math.round(h * 2) / 2, difficulty })
   }
 
-  const typeOptions = TYPES.map((v) => ({ value: v, label: t(`items.types.${v}`), icon: translations[lang].items.icons[v] }))
+  const typeOptions = TYPES.map((v) => ({ value: v, label: t(`items.types.${v}`), icon: v }))
 
   return (
     <form onSubmit={submit} className="card animate-fade-up space-y-4" noValidate>
@@ -176,7 +176,7 @@ export default function ItemForm({ initial, today, onSubmit, onCancel, defaultTy
           <Segmented
             name={field('diff')}
             legend={t('form.difficulty')}
-            options={[1, 2, 3].map((d) => ({ value: d, label: t(`form.diff.${d}`), icon: '●'.repeat(d) }))}
+            options={[1, 2, 3].map((d) => ({ value: d, label: t(`form.diff.${d}`), icon: null }))}
             value={difficulty}
             onChange={setDifficulty}
           />

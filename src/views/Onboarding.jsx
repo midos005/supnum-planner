@@ -72,7 +72,7 @@ export default function Onboarding({ state, today, actions }) {
                 <li key={e.id} className="card flex items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
                     <p className="truncate font-bold">
-                      <span aria-hidden="true">{translations[lang].items.icons[e.type]} </span>
+                      <Icon name={e.type} size={16} className="-mt-0.5 me-1.5 inline" />
                       {e.type === 'assignment' || e.type === 'lab' ? e.title : e.subject}
                     </p>
                     <p className="muted text-sm">

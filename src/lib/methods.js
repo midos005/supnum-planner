@@ -6,6 +6,12 @@
 
 export const METHOD_IDS = ['pomodoro', 'spaced', 'recall', 'feynman', 'mindmap', 'interleaving', 'practice', 'sq3r']
 
+/** Icône (jeu lucide, voir components/Icon.jsx) de chaque méthode. */
+export const METHOD_ICON = {
+  pomodoro: 'pomodoro', spaced: 'spaced', recall: 'question', feynman: 'feynman',
+  mindmap: 'mindmap', interleaving: 'interleaving', practice: 'practice', sq3r: 'sq3r',
+}
+
 // Matières reconnues (français, anglais, arabe), insensible à la casse.
 const LANG_RE = /(langue|anglais|english|fran[cç]ais|arabe|espagnol|allemand|vocab|toeic|ielts|إنجليزي|انجليزي|فرنسي|لغة)/i
 const PRACTICE_RE = /(math|alg[eè]bre|analyse|proba|stat|physique|chimie|python|java|c\+\+|programm|algo|sql|code|r[ée]seau|compil|syst[eè]me|رياضيات|برمجة|فيزياء)/i

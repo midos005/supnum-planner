@@ -63,9 +63,7 @@ export default function TaskItem({ task, done, color, onToggle, state, actions }
         <span className="h-9 w-1 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
         <span className="min-w-0 flex-1">
           <span className={`block font-semibold ${done ? 'text-slate-500 line-through dark:text-slate-400' : ''}`}>
-            {isReview && <span aria-hidden="true">🔁 </span>}
-            {isFinal && <span aria-hidden="true">✍️ </span>}
-            {isRecall && <span aria-hidden="true">🧠 </span>}
+            {(isReview || isFinal || isRecall) && <Icon name={task.kind} size={16} className="-mt-0.5 me-1.5 inline text-muted" />}
             {title}
           </span>
           <span className="muted block truncate text-sm">{meta}</span>
@@ -83,7 +81,7 @@ export default function TaskItem({ task, done, color, onToggle, state, actions }
           >
             {METHOD_IDS.map((id) => (
               <option key={id} value={id}>
-                {list[id].icon} {list[id].name}
+                {list[id].name}
                 {id === suggestion.primary ? ` (${t('methods.suggested')})` : ''}
               </option>
             ))}
@@ -108,7 +106,8 @@ export default function TaskItem({ task, done, color, onToggle, state, actions }
               className="min-h-[44px] rounded-full bg-slate-100 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               onClick={() => setQuestionsOpen(true)}
             >
-              ❓ {t('questions.button', { n: qCount })}
+              <Icon name="question" size={16} className="-mt-0.5 me-1 inline" />
+              {t('questions.button', { n: qCount })}
             </button>
           )}
         </div>

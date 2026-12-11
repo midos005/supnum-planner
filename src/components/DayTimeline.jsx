@@ -110,14 +110,14 @@ export function Agenda({ day, state, colorOf, actions, showBreaks = false }) {
             />
           )
         if (e.type === 'pause')
-          return <Row key={`p${e.at}`} kind="pause" start={e.b.start} end={e.b.end} title={`☕ ${t('timeline.pause')}`} />
+          return <Row key={`p${e.at}`} kind="pause" start={e.b.start} end={e.b.end} title={t('timeline.pause')} />
         return (
           <Row
             key={`${e.type}${e.b.itemId}${e.at}`}
             kind={e.type}
             start={e.b.start}
             end={e.b.end}
-            title={`${e.type === 'exam' ? '📝' : '🎓'} ${e.b.subject}`}
+            title={e.b.subject}
             meta={e.type === 'exam' ? t('timeline.examBlock') : e.b.room}
           />
         )

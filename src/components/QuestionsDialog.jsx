@@ -94,16 +94,18 @@ export default function QuestionsDialog({ groups, questions, today, onChange, on
                 <p className="mt-3 rounded-2xl bg-indigo-50 p-5 text-lg font-semibold text-indigo-950 dark:bg-indigo-500/15 dark:text-indigo-50">{currentQ.text}</p>
                 <div className="mt-5 grid grid-cols-2 gap-3">
                   <button type="button" className="btn bg-amber-100 text-amber-950 hover:bg-amber-200 dark:bg-amber-500/20 dark:text-amber-50" onClick={() => answer(false)}>
-                    🔁 {t('questions.again')}
+                    <Icon name="review" size={18} />
+                    {t('questions.again')}
                   </button>
                   <button type="button" className="btn bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => answer(true)}>
-                    ✓ {t('questions.knew')}
+                    <Icon name="check" size={18} />
+                    {t('questions.knew')}
                   </button>
                 </div>
               </>
             ) : (
               <div className="space-y-4 text-center">
-                <p className="text-lg font-semibold">🎉 {t('questions.done', { knew: session.knew, again: session.again })}</p>
+                <p className="text-lg font-semibold">{t('questions.done', { knew: session.knew, again: session.again })}</p>
                 <button type="button" className="btn-primary" onClick={onClose}>{t('questions.close')}</button>
               </div>
             )}

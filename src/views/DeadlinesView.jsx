@@ -18,7 +18,6 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0]
 
 export default function DeadlinesView({ state, today, colorOf, actions }) {
   const { t, lang } = useI18n()
-  const icons = translations[lang].items.icons
   const [filter, setFilter] = useState('all')
   const [editing, setEditing] = useState(null) // null | 'new' | item
   const [toDelete, setToDelete] = useState(null)
@@ -85,7 +84,7 @@ export default function DeadlinesView({ state, today, colorOf, actions }) {
                 : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800'
             }`}
           >
-            {f !== 'all' && <span aria-hidden="true">{icons[f]}</span>}
+            {f !== 'all' && <Icon name={f} size={16} />}
             {t(`items.plural.${f}`)}
           </button>
         ))}
@@ -114,7 +113,8 @@ export default function DeadlinesView({ state, today, colorOf, actions }) {
                     <span className="truncate">{itemName(e)}</span>
                   </p>
                   <p className="muted mt-0.5 text-sm">
-                    {icons[e.type]} {t(`items.types.${e.type}`)}
+                    <Icon name={e.type} size={16} className="-mt-0.5 me-1 inline" />
+                    {t(`items.types.${e.type}`)}
                     {e.type !== 'exam' && ` · ${e.subject}`}
                   </p>
                   <p className="muted text-sm">

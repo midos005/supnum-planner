@@ -17,6 +17,8 @@ import { clearState, initialState, loadState, saveState } from './lib/storage.js
 import { isDeadline, PLAN_VERSION, replan, sortItems } from './lib/scheduler.js'
 import { buildSampleItems } from './lib/sampleData.js'
 import { subjectColor } from './lib/colors.js'
+import { ToastProvider } from './ui/index.js'
+import { usePrefersDark } from './hooks/usePrefersDark.js'
 import { usePomodoro } from './hooks/usePomodoro.js'
 import { useToday } from './hooks/useToday.js'
 import { useReminders } from './hooks/useReminders.js'
@@ -208,7 +210,8 @@ export default function App() {
     () => [...new Set([...sortItems(state.items.filter(isDeadline)), ...state.items.filter((i) => i.type === 'class')].map((e) => e.subject))],
     [state.items],
   )
-  const colorOf = useCallback((subject) => subjectColor(subjects, subject), [subjects])
+  const dark = usePrefersDark()
+  const colorOf = useCallback((subject) => subjectColor(subjects, subject, dark), [subjects, dark])
 
   // Changement d'onglet : remonter en haut et placer le focus sur le contenu (clavier / lecteur d'écran).
   const goTo = (v) => {
@@ -230,6 +233,7 @@ export default function App() {
 
   return (
     <I18nProvider lang={state.lang}>
+      <ToastProvider>
       {!state.onboarded ? (
         <Onboarding state={state} today={today} actions={actions} />
       ) : (
@@ -265,6 +269,7 @@ export default function App() {
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4">
         {notice && <p className="animate-fade-up rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-lg dark:bg-white dark:text-slate-900">{notice}</p>}
       </div>
+      </ToastProvider>
     </I18nProvider>
   )
 }

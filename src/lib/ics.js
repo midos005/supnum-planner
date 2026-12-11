@@ -91,7 +91,7 @@ export function buildICS(state, { today, now = new Date(), t }) {
       lines.push(...event({
         uid: `${task.id}@supnum-planner`, dtstamp,
         start: stamp(day.date, toMin(task.start)), end: stamp(day.date, toMin(task.end)),
-        summary: `📚 ${task.subject} · ${label}`,
+        summary: `${task.subject} · ${label}`,
         alarms: [{ before: lead }],
       }))
     }
@@ -107,7 +107,7 @@ export function buildICS(state, { today, now = new Date(), t }) {
       lines.push(...event({
         uid: `${it.id}@supnum-planner`, dtstamp,
         start: stamp(it.date, s), end: stamp(it.date, s + Math.round((it.duration || 2) * 60)),
-        summary: `📝 ${t('items.types.exam')} · ${it.subject}`,
+        summary: `${t('items.types.exam')} · ${it.subject}`,
         // Réveil du matin + rappel 1 h avant
         alarms: [{ before: s - wake, text: t('remind.wakeTitle') }, { before: 60 }],
       }))
@@ -115,7 +115,7 @@ export function buildICS(state, { today, now = new Date(), t }) {
       lines.push(...event({
         uid: `${it.id}@supnum-planner`, dtstamp,
         start: stamp(it.date, s), end: stamp(it.date, s + 15),
-        summary: `📄 ${t(`items.types.${it.type}`)} · ${it.title}`,
+        summary: `${t(`items.types.${it.type}`)} · ${it.title}`,
         description: it.subject,
         // La veille (24 h avant) + 2 h avant
         alarms: [{ before: 1440, text: t('remind.dueTitle') }, { before: 120 }],
@@ -130,7 +130,7 @@ export function buildICS(state, { today, now = new Date(), t }) {
     lines.push(...event({
       uid: `${c.id}@supnum-planner`, dtstamp,
       start: stamp(first, toMin(c.start)), end: stamp(first, toMin(c.end)),
-      summary: `🎓 ${c.subject}`,
+      summary: `${t('items.types.class')} · ${c.subject}`,
       location: c.room,
       rrule: `FREQ=WEEKLY;BYDAY=${BYDAY[c.weekday]};UNTIL=${until.replace(/-/g, '')}T235959`,
       alarms: [{ before: 10 }],

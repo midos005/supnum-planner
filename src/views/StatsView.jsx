@@ -23,7 +23,7 @@ export default function StatsView({ state, today, colorOf }) {
   const methodsList = translations[lang].methods.list
   const byMethod = hoursByMethod(state, (task) => methodOf(task, state.methodOverrides)).map((d) => ({
     ...d,
-    label: `${methodsList[d.method].icon} ${methodsList[d.method].name}`,
+    label: methodsList[d.method].name,
   }))
   const tooltipStyle = {
     borderRadius: 16,

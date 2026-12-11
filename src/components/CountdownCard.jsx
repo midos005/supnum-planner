@@ -3,7 +3,7 @@
  * Orange quand il reste 2 jours ou moins.
  */
 import { useI18n } from '../i18n/I18nContext.jsx'
-import { translations } from '../i18n/translations.js'
+import Icon from './Icon.jsx'
 import { capFirst, diffDays, formatTime, formatWeekday } from '../lib/dates.js'
 
 /** Texte du compte à rebours selon la langue (pluriel arabe simplifié). */
@@ -27,7 +27,7 @@ export default function CountdownCard({ exam, today, color, compact = false }) {
   const when = `${capFirst(formatWeekday(exam.date, lang))} ${formatTime(exam.time)}`
   // Examen : la matière ; devoir / TP : le titre (la matière en dessous)
   const name = exam.type === 'exam' ? exam.subject : exam.title
-  const typeLabel = `${translations[lang].items.icons[exam.type]} ${t(`items.types.${exam.type}`)}`
+  const typeLabel = t(`items.types.${exam.type}`)
 
   return (
     <article
@@ -47,7 +47,7 @@ export default function CountdownCard({ exam, today, color, compact = false }) {
           {label}
         </span>
         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-        <span className="muted ms-auto text-xs font-medium" aria-hidden="true">{typeLabel}</span>
+        <span className="muted ms-auto inline-flex items-center gap-1 text-xs font-medium" aria-hidden="true"><Icon name={exam.type} size={14} />{typeLabel}</span>
       </div>
       <p className="mt-2 truncate text-base font-bold">{name}</p>
       {exam.type !== 'exam' && <p className="muted truncate text-xs">{exam.subject}</p>}

@@ -62,7 +62,8 @@ export default function TodayView({ state, today, colorOf, actions }) {
       {/* Devoir / TP à rendre aujourd'hui */}
       {dueToday.map((e) => (
         <div key={e.id} role="status" className="rounded-3xl bg-amber-100 p-4 font-semibold text-amber-950 ring-1 ring-amber-300 dark:bg-amber-500/20 dark:text-amber-50 dark:ring-amber-400/40">
-          📄 {t('today.dueToday', { title: e.title, time: formatTime(e.time) })}
+          <Icon name="assignment" size={18} className="-mt-0.5 me-1.5 inline" />
+          {t('today.dueToday', { title: e.title, time: formatTime(e.time) })}
         </div>
       ))}
 

@@ -1,11 +1,14 @@
 /**
- * Couleur stable pour chaque matière (point coloré, graphique).
- * Teintes moyennes lisibles en clair comme en sombre.
+ * Couleur stable pour chaque matière (frise, barres, graphiques).
+ * Deux palettes : teintes soutenues sur fond clair, teintes claires sur fond sombre
+ * (contraste ≥ 3:1 avec la surface dans les deux cas, pour les éléments non textuels).
  */
-const PALETTE = ['#6366f1', '#10b981', '#f59e0b', '#0ea5e9', '#f43f5e', '#8b5cf6', '#14b8a6', '#f97316']
+const LIGHT = ['#4F46E5', '#B45309', '#0369A1', '#BE123C', '#7C3AED', '#047857', '#C2410C', '#A21CAF']
+const DARK = ['#818CF8', '#FBBF24', '#38BDF8', '#FB7185', '#A78BFA', '#34D399', '#FB923C', '#E879F9']
 
 /** Couleur d'une matière selon son ordre d'apparition. */
-export function subjectColor(subjects, subject) {
+export function subjectColor(subjects, subject, dark = false) {
   const i = subjects.indexOf(subject)
-  return PALETTE[(i < 0 ? subjects.length : i) % PALETTE.length]
+  const palette = dark ? DARK : LIGHT
+  return palette[(i < 0 ? subjects.length : i) % palette.length]
 }

@@ -2,71 +2,123 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Couleurs de fond explicites (clair / sombre automatique) */
+/*
+ * Tokens de couleur (triplets RGB) : clair par défaut, sombre avec
+ * prefers-color-scheme. Contrastes vérifiés AA (texte ≥ 4,5:1).
+ * Primaire « sarcelle » #0F766E (blanc dessus : 5,4:1).
+ */
 @layer base {
+  :root {
+    --bg: 248 250 252;
+    --surface: 255 255 255;
+    --surface-2: 241 245 249;
+    --line: 226 232 240;
+    --fg: 15 23 42;
+    --muted: 71 85 105;
+    --primary: 15 118 110;
+    --on-primary: 255 255 255;
+    --primary-soft: 204 251 241;
+    --on-primary-soft: 17 94 89;
+    --success: 4 120 87;
+    --on-success: 255 255 255;
+    --success-soft: 209 250 229;
+    --on-success-soft: 6 95 70;
+    --warn: 180 83 9;
+    --on-warn: 255 255 255;
+    --warn-soft: 254 243 199;
+    --on-warn-soft: 146 64 14;
+    --danger: 190 18 60;
+    --on-danger: 255 255 255;
+    --danger-soft: 255 228 230;
+    --on-danger-soft: 159 18 57;
+    --info-soft: 224 242 254;
+    --on-info-soft: 7 89 133;
+    --ring: 13 148 136;
+    --lh-body: 1.5rem;
+    --lh-small: 1.25rem;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: 11 18 32;
+      --surface: 17 24 39;
+      --surface-2: 30 41 59;
+      --line: 51 65 85;
+      --fg: 241 245 249;
+      --muted: 148 163 184;
+      --primary: 45 212 191;
+      --on-primary: 4 47 46;
+      --primary-soft: 19 78 74;
+      --on-primary-soft: 153 246 228;
+      --success: 52 211 153;
+      --on-success: 2 44 34;
+      --success-soft: 6 78 59;
+      --on-success-soft: 167 243 208;
+      --warn: 251 191 36;
+      --on-warn: 69 26 3;
+      --warn-soft: 120 53 15;
+      --on-warn-soft: 253 230 138;
+      --danger: 251 113 133;
+      --on-danger: 76 5 25;
+      --danger-soft: 136 19 55;
+      --on-danger-soft: 254 205 211;
+      --info-soft: 12 74 110;
+      --on-info-soft: 186 230 253;
+      --ring: 45 212 191;
+      color-scheme: dark;
+    }
+  }
+
   html {
     -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  /* Arabe : un cran plus grand et un interligne plus généreux (toute l'échelle est en rem) */
+  html[dir='rtl'] {
+    font-size: 106.25%;
+    --lh-body: 1.75rem;
+    --lh-small: 1.5rem;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
-    font-family: Inter, 'Noto Naskh Arabic', system-ui, sans-serif;
+    @apply bg-bg font-sans text-body text-fg antialiased;
   }
-  /* En arabe : Noto Naskh Arabic en premier, interligne plus généreux */
-  html[dir='rtl'] body {
-    /* Inter d'abord pour le latin ; l'arabe (absent d'Inter) utilise Noto Naskh */
-    font-family: Inter, 'Noto Naskh Arabic', system-ui, sans-serif;
-    line-height: 1.7;
-  }
-  /* Focus clavier bien visible partout */
+  /* Chiffres tabulaires pour heures et compteurs */
+  .tabular { font-variant-numeric: tabular-nums; }
+  /* Focus clavier toujours visible */
   :focus-visible {
-    @apply outline-none ring-2 ring-indigo-500 ring-offset-2 ring-offset-slate-50 dark:ring-indigo-400 dark:ring-offset-slate-950;
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-bg;
   }
-  /* Champs date/heure lisibles en mode sombre */
   input[type='date'],
   input[type='time'] {
-    color-scheme: light dark;
+    min-height: 2.75rem;
   }
 }
 
-@layer components {
-  .card {
-    @apply rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800;
-  }
-  .btn {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
-  }
-  .btn-primary {
-    @apply btn bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 dark:text-white;
-  }
-  .btn-soft {
-    @apply btn bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-200 dark:hover:bg-indigo-500/25;
-  }
-  .btn-ghost {
-    @apply btn text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800;
-  }
-  .btn-danger {
-    @apply btn bg-rose-600 text-white hover:bg-rose-700;
-  }
-  .input {
-    @apply block min-h-[44px] w-full rounded-2xl border-0 bg-slate-100 px-4 py-2.5 text-base text-slate-900 ring-1 ring-inset ring-transparent placeholder:text-slate-500 focus:bg-white focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus:bg-slate-900;
-  }
-  .label {
-    @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300;
-  }
-  .section-title {
-    @apply text-base font-bold text-slate-900 dark:text-slate-100;
-  }
-  .muted {
-    @apply text-slate-600 dark:text-slate-400;
-  }
-}
-
-/* Animations légères désactivées si l'utilisateur préfère moins de mouvement */
+/* Animations désactivées si l'utilisateur préfère moins de mouvement */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+}
+
+/*
+ * Classes historiques, recâblées sur les tokens le temps de la migration
+ * des vues vers les composants de src/ui/ (supprimées à la fin de la refonte).
+ */
+@layer components {
+  .card { @apply rounded-card bg-surface p-5 shadow-card ring-1 ring-line; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-control px-4 py-2.5 text-small font-semibold transition duration-fast active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45; }
+  .btn-primary { @apply btn bg-primary text-primary-fg hover:bg-primary/90; }
+  .btn-soft { @apply btn bg-primary-soft text-primary-soft-fg hover:bg-primary-soft/80; }
+  .btn-ghost { @apply btn text-fg hover:bg-surface-2; }
+  .btn-danger { @apply btn bg-danger text-danger-fg hover:bg-danger/90; }
+  .input { @apply block min-h-[44px] w-full rounded-control border-0 bg-surface-2 px-4 py-2.5 text-body text-fg ring-1 ring-inset ring-transparent placeholder:text-muted/80 focus:bg-surface focus:ring-2 focus:ring-ring; }
+  .label { @apply mb-1.5 block text-small font-semibold text-fg; }
+  .section-title { @apply text-heading text-fg; }
+  .muted { @apply text-muted; }
 }
