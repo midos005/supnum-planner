@@ -6,7 +6,7 @@
 
 **Live demo:** https://midos005.github.io/supnum-planner/ (installable PWA, works offline)
 
-Q05 is a mobile-first web app that turns a stressful exam period into a calm, realistic plan. You enter your exams (with chapters), assignments, lab reports and weekly class timetable. The app builds a **time-slotted schedule** that avoids your classes, keeps breaks and respects your bedtime. It suggests **how** to study each task, reminds you when to start, rest and sleep, and measures the time you actually spend. It works in **French and Arabic**, with a full right-to-left layout.
+Q05 is a mobile-first web app that turns a stressful exam period into a calm, realistic plan. You enter your exams (with chapters), assignments, lab reports and weekly class timetable. The app builds a **time-slotted schedule** that avoids your classes, keeps breaks and respects your bedtime. It suggests **how** to study each task, reminds you when to start, rest and sleep, and measures the time you actually spend. It works in **French, English and Arabic**, with a full right-to-left layout for Arabic.
 
 <p align="center">
   <img src="docs/screenshots/q05/onboarding-1-fr-light.png" width="200" alt="Welcome screen with the 3D Q05 clock" />
@@ -141,7 +141,7 @@ scripts/test-scheduler.mjs  # test suite
 |---|---|---|---|---|
 | ![](docs/screenshots/q05/onboarding-1-ar-dark.png) | ![](docs/screenshots/q05/today-ar-dark.png) | ![](docs/screenshots/q05/focus-fr-dark.png) | ![](docs/screenshots/q05/celebration-fr-light.png) | ![](docs/screenshots/q05-static/onboarding-1-fr-dark.png) |
 
-Every view in light/dark mode and in French/Arabic: [`docs/screenshots/q05/`](docs/screenshots/q05) (3D scenes running) and [`docs/screenshots/q05-static/`](docs/screenshots/q05-static) (with *reduce motion*, static SVG fallbacks). Earlier UIs: [`after/`](docs/screenshots/after), [`before/`](docs/screenshots/before). To regenerate them, run `node scripts/screenshots.mjs docs/screenshots/q05 http://localhost:5173/ --motion` while `npm run dev` is running (uses `playwright-core` with a local Chromium-based browser; `--motion` turns on animations and software WebGL).
+Every view in light/dark mode and in French, English and Arabic: [`docs/screenshots/q05/`](docs/screenshots/q05) (3D scenes running) and [`docs/screenshots/q05-static/`](docs/screenshots/q05-static) (with *reduce motion*, static SVG fallbacks). Earlier UIs: [`after/`](docs/screenshots/after), [`before/`](docs/screenshots/before). To regenerate them, run `node scripts/screenshots.mjs docs/screenshots/q05 http://localhost:5173/ --motion` while `npm run dev` is running (uses `playwright-core` with a local Chromium-based browser; `--motion` turns on animations and software WebGL).
 
 ## 3D and performance
 

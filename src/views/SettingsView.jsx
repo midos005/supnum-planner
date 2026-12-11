@@ -33,7 +33,7 @@ export default function SettingsView({ state, today, actions }) {
   const st = state.settings
   const [win, setWin] = useState({ dayStart: st.dayStart, dayEnd: st.dayEnd, bedtime: st.bedtime })
   const winError = toMin(win.dayEnd) <= toMin(win.dayStart) ? t('set.errWindow') : undefined
-  const h0 = (h) => (h === 0 ? (lang === 'ar' ? '0 س' : '0 h') : formatHours(h, lang))
+  const h0 = (h) => (h === 0 ? ({ ar: '0 س', en: '0h' }[lang] || '0 h') : formatHours(h, lang))
 
   /** Enregistre les horaires si valides (le planning est régénéré). */
   const saveWindow = (patch) => {
@@ -51,11 +51,12 @@ export default function SettingsView({ state, today, actions }) {
         <Segmented
           name="set-lang"
           legend={t('set.language')}
-          cols={2}
+          cols={3}
           value={lang}
           onChange={actions.setLang}
           options={[
             { value: 'fr', label: 'Français' },
+            { value: 'en', label: 'English' },
             { value: 'ar', label: 'العربية' },
           ]}
         />

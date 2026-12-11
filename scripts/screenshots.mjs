@@ -78,7 +78,7 @@ const nav = (page, i) => page.locator('nav[aria-label] button').nth(i).click()
 const base = await demoState()
 
 for (const scheme of ['light', 'dark']) {
-  for (const lang of ['fr', 'ar']) {
+  for (const lang of (process.env.LANGS || 'fr,en,ar').split(',')) {
     const tag = `${lang}-${scheme}`
     const { ctx, page } = await newPage(scheme)
     await page.goto(URL)

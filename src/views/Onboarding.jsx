@@ -43,7 +43,7 @@ export default function Onboarding({ state, today, actions }) {
         ) : (
           <Logo variant="wordmark" size={30} label={t('appName')} />
         )}
-        <LangButton onToggleLang={actions.toggleLang} />
+        <LangButton onSetLang={actions.setLang} />
       </div>
 
       {/* Indicateur d'étapes */}

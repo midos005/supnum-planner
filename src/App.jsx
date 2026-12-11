@@ -143,7 +143,6 @@ export default function App() {
 
   const actions = useMemo(
     () => ({
-      toggleLang: () => setState((s) => ({ ...s, lang: s.lang === 'fr' ? 'ar' : 'fr' })),
       setLang: (lang) => setState((s) => ({ ...s, lang })),
       setName: (name) => setState((s) => ({ ...s, name })),
       setMaxHours: (maxHours) => updateAndReplan((s) => ({ ...s, settings: { ...s.settings, maxHours } })),
@@ -294,7 +293,7 @@ export default function App() {
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2">
             {t('nav.skip')}
           </a>
-          <Header onToggleLang={actions.toggleLang} title={subTitle} onBack={subTitle ? () => goTo('more') : undefined} />
+          <Header onSetLang={actions.setLang} title={subTitle} onBack={subTitle ? () => goTo('more') : undefined} />
           <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto max-w-2xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 outline-none">
             <div key={view} className="animate-fade-up">
               {view === 'today' && <TodayView {...props} />}

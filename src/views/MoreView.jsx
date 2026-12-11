@@ -36,11 +36,12 @@ export default function MoreView({ state, actions }) {
         <Segmented
           name="more-lang"
           legend={t('more.language')}
-          cols={2}
+          cols={3}
           value={state.lang}
           onChange={actions.setLang}
           options={[
             { value: 'fr', label: 'Français' },
+            { value: 'en', label: 'English' },
             { value: 'ar', label: 'العربية' },
           ]}
         />
