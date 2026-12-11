@@ -26,9 +26,9 @@ export default function Header({ onToggleLang, title, onBack }) {
     <header className="sticky top-0 z-30 border-b border-line/70 bg-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-2 px-4">
         {onBack ? (
-          <button type="button" onClick={onBack} className="-ms-2 inline-flex min-h-[44px] items-center gap-1 rounded-control pe-3 ps-1 hover:bg-surface-2" aria-label={`${t('common.back')} · ${t('more.title')}`}>
+          <button type="button" onClick={onBack} className="-ms-2 inline-flex min-h-[44px] items-center gap-1 rounded-control pe-3 ps-1 hover:bg-surface-2" aria-label={`${t('common.back')} · ${t('more.title')}`} title={title}>
             <Icon name="chevron-left" />
-            <span className="text-heading">{title}</span>
+            <span className="text-heading">{t('more.title')}</span>
           </button>
         ) : (
           <div className="flex items-center gap-2.5">

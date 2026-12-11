@@ -1,113 +1,158 @@
 /**
- * Accueil en 2 étapes : prénom, puis examens (ou exemple prêt à l'emploi).
+ * Accueil en 3 étapes visibles : 1. prénom, 2. rythme (heures par jour,
+ * coucher), 3. échéances. « Voir un exemple » est proposé dès la première
+ * étape (démo) et à la dernière.
  */
 import { useState } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import { LangButton } from '../components/Header.jsx'
 import ItemForm from '../components/ItemForm.jsx'
-import { translations } from '../i18n/translations.js'
-import { isDeadline } from '../lib/scheduler.js'
 import Icon from '../components/Icon.jsx'
-import { formatShortDate, formatTime, weekdayName } from '../lib/dates.js'
+import { Button, Card, Input } from '../ui/index.js'
+import { isDeadline } from '../lib/scheduler.js'
+import { formatHours, formatShortDate, formatTime, weekdayName } from '../lib/dates.js'
+
+const STEPS = 3
 
 export default function Onboarding({ state, today, actions }) {
   const { t, lang } = useI18n()
-  const [step, setStep] = useState(state.name ? 2 : 1)
+  const [step, setStep] = useState(state.name ? 3 : 1)
   const [name, setName] = useState(state.name)
+  const st = state.settings
+
+  const sample = (
+    <div className="rounded-card border-2 border-dashed border-primary/30 p-5 text-center">
+      <Button variant="soft" size="lg" icon="sparkles" onClick={actions.loadSample} full>
+        {t('onb.seeSample')}
+      </Button>
+      <p className="mt-2 text-caption text-muted">{t('onb.sampleHint')}</p>
+    </div>
+  )
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-lg flex-col px-4 pb-10 pt-6">
+    <div className="mx-auto flex min-h-[100dvh] max-w-lg flex-col px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-[calc(1.25rem+env(safe-area-inset-top))]">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <img src="./favicon.svg" alt="" className="h-9 w-9" />
-          <span className="text-lg font-extrabold">{t('appName')}</span>
-        </div>
+        {step > 1 ? (
+          <button type="button" onClick={() => setStep(step - 1)} className="-ms-2 inline-flex min-h-[44px] items-center gap-1 rounded-control pe-3 ps-1 text-small font-semibold hover:bg-surface-2">
+            <Icon name="chevron-left" />
+            {t('onb.back')}
+          </button>
+        ) : (
+          <div className="flex items-center gap-2.5">
+            <img src="./favicon.svg" alt="" className="h-9 w-9" />
+            <span className="text-heading">{t('appName')}</span>
+          </div>
+        )}
         <LangButton onToggleLang={actions.toggleLang} />
       </div>
 
-      <p className="muted mt-8 text-sm font-semibold">{t('onb.step', { n: step })}</p>
-
-      {step === 1 ? (
-        <form
-          className="mt-2 animate-fade-up space-y-6"
-          onSubmit={(e) => {
-            e.preventDefault()
-            actions.setName(name.trim())
-            setStep(2)
-          }}
-        >
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">{t('onb.welcome')}</h1>
-            <p className="muted mt-3 text-lg leading-relaxed">{t('onb.intro')}</p>
-          </div>
-          <div className="card">
-            <label htmlFor="onb-name" className="label">
-              {t('onb.nameLabel')}
-            </label>
-            <input
-              id="onb-name"
-              className="input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t('onb.namePlaceholder')}
-              autoComplete="given-name"
-              autoFocus
-            />
-          </div>
-          <button type="submit" className="btn-primary w-full py-3 text-base" disabled={!name.trim()}>
-            {t('onb.next')}
-          </button>
-        </form>
-      ) : (
-        <div className="mt-2 animate-fade-up space-y-5">
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">{t('onb.examsTitle', { name: state.name || '' })}</h1>
-            <p className="muted mt-2">{t('onb.examsIntro')}</p>
-          </div>
-
-          {/* Éléments déjà ajoutés */}
-          {state.items.length > 0 ? (
-            <ul className="space-y-2">
-              {state.items.map((e) => (
-                <li key={e.id} className="card flex items-center justify-between gap-3 p-4">
-                  <div className="min-w-0">
-                    <p className="truncate font-bold">
-                      <Icon name={e.type} size={16} className="-mt-0.5 me-1.5 inline" />
-                      {e.type === 'assignment' || e.type === 'lab' ? e.title : e.subject}
-                    </p>
-                    <p className="muted text-sm">
-                      {t(`items.types.${e.type}`)} ·{' '}
-                      {e.type === 'class'
-                        ? `${weekdayName(e.weekday, lang)} ${formatTime(e.start)}–${formatTime(e.end)}`
-                        : `${formatShortDate(e.date, lang)} · ${formatTime(e.time)}`}
-                      {e.type === 'exam' && ` · ${t('exams.chapters', { n: e.chapters.length })}`}
-                    </p>
-                  </div>
-                  <button type="button" className="btn-ghost w-11 px-0" onClick={() => actions.deleteItem(e.id)} aria-label={`${t('exams.delete')} ${e.subject}`}>
-                    <Icon name="trash" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted text-sm">{t('onb.noExams')}</p>
-          )}
-
-          <ItemForm key={state.items.length} today={today} onSubmit={actions.addItem} />
-
-          <button type="button" className="btn-primary w-full py-3 text-base" disabled={!state.items.some(isDeadline)} onClick={actions.finishOnboarding}>
-            <Icon name="sparkles" />
-            {t('onb.generate')}
-          </button>
-
-          <div className="rounded-3xl border-2 border-dashed border-indigo-200 p-5 text-center dark:border-indigo-500/30">
-            <p className="muted text-sm">{t('onb.orSample')}</p>
-            <button type="button" className="btn-soft mt-3" onClick={actions.loadSample}>
-              {t('onb.loadSample')}
-            </button>
-          </div>
+      {/* Indicateur d'étapes */}
+      <div className="mt-8" aria-live="polite">
+        <div className="flex gap-1.5" aria-hidden="true">
+          {Array.from({ length: STEPS }, (_, i) => (
+            <span key={i} className={`h-1.5 flex-1 rounded-full transition duration-slow ${i < step ? 'bg-primary' : 'bg-line'}`} />
+          ))}
         </div>
-      )}
+        <p className="mt-2 text-caption font-semibold text-muted">{t('onb.step', { n: step })}</p>
+      </div>
+
+      <div key={step} className="mt-4 flex-1 animate-fade-up space-y-6">
+        {step === 1 && (
+          <form
+            className="space-y-6"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!name.trim()) return
+              actions.setName(name.trim())
+              setStep(2)
+            }}
+          >
+            <div>
+              <span className="flex h-14 w-14 items-center justify-center rounded-card bg-primary-soft text-primary-soft-fg" aria-hidden="true">
+                <Icon name="calendar-check" size={28} />
+              </span>
+              <h1 className="mt-5 text-display">{t('onb.welcome')}</h1>
+              <p className="mt-3 text-body text-muted">{t('onb.intro')}</p>
+            </div>
+            <Card>
+              <Input id="onb-name" label={t('onb.nameLabel')} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('onb.namePlaceholder')} autoComplete="given-name" enterKeyHint="next" autoFocus />
+            </Card>
+            <Button type="submit" size="lg" full iconEnd="chevron-right" disabled={!name.trim()}>{t('onb.next')}</Button>
+            {sample}
+          </form>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-display">{t('onb.rhythmTitle')}</h1>
+              <p className="mt-2 text-body text-muted">{t('onb.rhythmIntro')}</p>
+            </div>
+            <Card className="space-y-5">
+              <div>
+                <div className="mb-1.5 flex items-baseline justify-between">
+                  <label htmlFor="onb-hours" className="text-small font-semibold">{t('set.maxHours')}</label>
+                  <span className="tabular text-heading text-primary">{formatHours(st.maxHours, lang)}</span>
+                </div>
+                <input
+                  id="onb-hours"
+                  type="range"
+                  min={1}
+                  max={10}
+                  step={0.5}
+                  value={st.maxHours}
+                  onChange={(e) => actions.setMaxHours(Number(e.target.value))}
+                  className="h-11 w-full accent-[rgb(var(--primary))]"
+                  aria-valuetext={formatHours(st.maxHours, lang)}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Input id="onb-start" type="time" dir="ltr" label={t('set.dayStart')} value={st.dayStart} onChange={(e) => e.target.value && actions.setSettings({ dayStart: e.target.value })} />
+                <Input id="onb-bed" type="time" dir="ltr" label={t('set.bedtime')} value={st.bedtime} onChange={(e) => e.target.value && actions.setSettings({ bedtime: e.target.value })} />
+              </div>
+            </Card>
+            <Button size="lg" full iconEnd="chevron-right" onClick={() => setStep(3)}>{t('onb.next')}</Button>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-5">
+            <div>
+              <h1 className="text-display">{t('onb.examsTitle', { name: state.name || '' })}</h1>
+              <p className="mt-2 text-body text-muted">{t('onb.examsIntro')}</p>
+            </div>
+
+            {state.items.length > 0 ? (
+              <Card padded={false} as="ul" className="divide-y divide-line">
+                {state.items.map((e) => (
+                  <li key={e.id} className="flex items-center gap-3 py-2 pe-2 ps-4">
+                    <Icon name={e.type} className="text-primary" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-small font-semibold">{e.type === 'assignment' || e.type === 'lab' ? e.title : e.subject}</p>
+                      <p className="tabular text-caption text-muted">
+                        {t(`items.types.${e.type}`)} ·{' '}
+                        {e.type === 'class' ? `${weekdayName(e.weekday, lang)} ${formatTime(e.start)}–${formatTime(e.end)}` : `${formatShortDate(e.date, lang)} · ${formatTime(e.time)}`}
+                      </p>
+                    </div>
+                    <button type="button" className="flex h-11 w-11 items-center justify-center rounded-full text-danger hover:bg-danger-soft" onClick={() => actions.deleteItem(e.id)} aria-label={`${t('exams.delete')} ${e.subject}`}>
+                      <Icon name="trash" size={18} />
+                    </button>
+                  </li>
+                ))}
+              </Card>
+            ) : (
+              <p className="text-small text-muted">{t('onb.noExams')}</p>
+            )}
+
+            <ItemForm key={state.items.length} today={today} onSubmit={actions.addItem} />
+
+            <Button size="lg" full icon="sparkles" disabled={!state.items.some(isDeadline)} onClick={actions.finishOnboarding}>
+              {t('onb.generate')}
+            </Button>
+            {sample}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

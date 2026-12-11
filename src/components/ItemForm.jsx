@@ -1,214 +1,221 @@
 /**
  * Formulaire d'ajout / modification d'un élément. Les champs changent selon le type :
- *  - Examen : matière, date, heure, durée, difficulté, chapitres (un par ligne)
+ *  - Examen : matière, date, heure, durée, difficulté, chapitres
  *  - Devoir / TP : titre, matière, date et heure de rendu, durée estimée, difficulté
  *  - Cours : matière, jour de semaine, début, fin, salle (facultative)
+ * Validation en direct (après la première saisie d'un champ, et à l'envoi),
+ * messages reliés aux champs (aria-describedby), premier champ en erreur focalisé.
+ * Chapitres : ajout avec Entrée, réordonner, supprimer ; leurs identifiants sont
+ * conservés pour que les cases déjà cochées restent liées.
  */
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
-import Icon from './Icon.jsx'
 import { weekdayName } from '../lib/dates.js'
 import { toMin } from '../lib/time.js'
+import Icon from './Icon.jsx'
+import { Button, Input, Segmented, Select } from '../ui/index.js'
 
 const TYPES = ['exam', 'assignment', 'lab', 'class']
-// Ordre des jours affiché : lundi → dimanche
-const WEEK = [1, 2, 3, 4, 5, 6, 0]
+const WEEK = [1, 2, 3, 4, 5, 6, 0] // lundi → dimanche
 
-/** Choix segmenté accessible (vrais boutons radio). */
-function Segmented({ name, legend, options, value, onChange, cols = 3 }) {
+/** Éditeur de chapitres : liste ordonnée + champ « nouveau chapitre ». */
+function ChaptersEditor({ id, chapters, onChange }) {
+  const { t } = useI18n()
+  const [text, setText] = useState('')
+  const nextId = () => `c${chapters.reduce((m, c) => Math.max(m, Number(c.id.slice(1)) + 1 || 0), 0)}`
+  const add = () => {
+    const v = text.trim()
+    if (!v) return
+    onChange([...chapters, { id: nextId(), title: v }])
+    setText('')
+  }
+  const move = (i, d) => {
+    const next = [...chapters]
+    ;[next[i], next[i + d]] = [next[i + d], next[i]]
+    onChange(next)
+  }
   return (
     <fieldset>
-      <legend className="label">{legend}</legend>
-      <div className={`grid gap-2 ${cols === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
-        {options.map((o) => (
-          <label
-            key={o.value}
-            className={`flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-2xl px-2 text-sm font-semibold ring-1 transition focus-within:ring-2 focus-within:ring-indigo-500 ${
-              value === o.value
-                ? 'bg-indigo-600 text-white ring-indigo-600 dark:bg-indigo-500'
-                : 'bg-slate-100 text-slate-700 ring-transparent hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} className="sr-only" />
-            {o.icon && <Icon name={o.icon} size={18} />}
-            <span>{o.label}</span>
-          </label>
-        ))}
+      <legend className="mb-1.5 block text-small font-semibold">{t('form.chapters')}</legend>
+      {chapters.length > 0 ? (
+        <ol className="mb-2 space-y-1.5">
+          {chapters.map((c, i) => (
+            <li key={c.id} className="flex items-center gap-1 rounded-control bg-surface-2 py-1 pe-1 ps-3">
+              <span className="tabular w-5 shrink-0 text-caption font-bold text-muted">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate text-small font-medium">{c.title}</span>
+              <button type="button" className="flex h-11 w-9 items-center justify-center rounded-control text-muted hover:bg-line disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('form.moveUp', { title: c.title })}>
+                <Icon name="up" size={16} />
+              </button>
+              <button type="button" className="flex h-11 w-9 items-center justify-center rounded-control text-muted hover:bg-line disabled:opacity-30" disabled={i === chapters.length - 1} onClick={() => move(i, 1)} aria-label={t('form.moveDown', { title: c.title })}>
+                <Icon name="down" size={16} />
+              </button>
+              <button type="button" className="flex h-11 w-11 items-center justify-center rounded-control text-danger hover:bg-danger-soft" onClick={() => onChange(chapters.filter((x) => x.id !== c.id))} aria-label={t('form.removeChapter', { title: c.title })}>
+                <Icon name="trash" size={16} />
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="mb-2 text-caption text-muted">{t('form.chaptersEmpty')}</p>
+      )}
+      <div className="flex items-start gap-2">
+        <Input
+          id={id}
+          label={t('form.newChapter')}
+          labelHidden
+          fieldClass="flex-1"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              add()
+            }
+          }}
+          placeholder={t('form.chapterPlaceholder')}
+          hint={t('form.chaptersHint')}
+          autoComplete="off"
+          enterKeyHint="done"
+        />
+        <Button variant="soft" size="icon" className="rounded-control" onClick={add} disabled={!text.trim()} aria-label={t('form.addChapter')}>
+          <Icon name="plus" />
+        </Button>
       </div>
     </fieldset>
   )
 }
 
-/** Garde l'identifiant des chapitres existants (les cases cochées restent liées). */
-function toChapters(text, previous = []) {
-  const used = new Set()
-  let next = previous.reduce((m, c) => Math.max(m, Number(c.id.slice(1)) + 1 || 0), 0)
-  return text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((title) => {
-      const same = previous.find((c) => c.title === title && !used.has(c.id))
-      const id = same ? same.id : `c${next++}`
-      used.add(id)
-      return { id, title }
-    })
-}
-
 export default function ItemForm({ initial, today, onSubmit, onCancel, defaultType = 'exam', bare = false }) {
   const { t, lang } = useI18n()
   const uid = useId()
-  const [type, setType] = useState(initial?.type || defaultType)
-  const [subject, setSubject] = useState(initial?.subject || '')
-  const [title, setTitle] = useState(initial?.title || '')
-  const [date, setDate] = useState(initial?.date || '')
-  const [time, setTime] = useState(initial?.time || (defaultType === 'exam' ? '09:00' : '18:00'))
-  const [duration, setDuration] = useState(initial?.duration ?? 2)
-  const [hours, setHours] = useState(initial?.hours ?? 3)
-  const [difficulty, setDifficulty] = useState(initial?.difficulty || 2)
-  const [chapters, setChapters] = useState((initial?.chapters || []).map((c) => c.title).join('\n'))
-  const [weekday, setWeekday] = useState(initial?.weekday ?? 1)
-  const [start, setStart] = useState(initial?.start || '08:00')
-  const [end, setEnd] = useState(initial?.end || '10:00')
-  const [room, setRoom] = useState(initial?.room || '')
-  const [error, setError] = useState('')
-
+  const formRef = useRef(null)
+  const [type, setType] = useState(initial?.type || defaultType || 'exam')
+  const [v, setV] = useState({
+    subject: initial?.subject || '',
+    title: initial?.title || '',
+    date: initial?.date || '',
+    time: initial?.time || ((initial?.type || defaultType) === 'exam' || !defaultType ? '09:00' : '18:00'),
+    duration: initial?.duration ?? 2,
+    hours: initial?.hours ?? 3,
+    difficulty: initial?.difficulty || 2,
+    weekday: initial?.weekday ?? 1,
+    start: initial?.start || '08:00',
+    end: initial?.end || '10:00',
+    room: initial?.room || '',
+  })
+  const [chapters, setChapters] = useState(initial?.chapters || [])
+  const [touched, setTouched] = useState({})
+  const [submitted, setSubmitted] = useState(false)
   const isTask = type === 'assignment' || type === 'lab'
-  const field = (name) => `${uid}-${name}`
+  const f = (name) => `${uid}-${name}`
+  const set = (patch) => {
+    setV((cur) => ({ ...cur, ...patch }))
+    setTouched((cur) => ({ ...cur, ...Object.fromEntries(Object.keys(patch).map((k) => [k, true])) }))
+  }
+
+  // Validation (recalculée à chaque saisie)
+  const errors = {}
+  if (!v.subject.trim()) errors.subject = t('form.errSubject')
+  if (type === 'class') {
+    if (toMin(v.end) <= toMin(v.start)) errors.end = t('form.errTimes')
+  } else {
+    if (!v.date || v.date < today) errors.date = t('form.errDate')
+    if (isTask) {
+      if (!v.title.trim()) errors.title = t('form.errTitle')
+      const h = Number(v.hours)
+      if (!(h >= 0.5 && h <= 40)) errors.hours = t('form.errHours')
+    }
+  }
+  const show = (k) => (touched[k] || submitted ? errors[k] : undefined)
 
   const submit = (e) => {
     e.preventDefault()
+    setSubmitted(true)
+    const first = Object.keys(errors)[0]
+    if (first) {
+      formRef.current?.querySelector(`#${CSS.escape(f(first))}`)?.focus()
+      return
+    }
     const id = initial?.id || `${type}-${Date.now().toString(36)}`
-    if (!subject.trim()) return setError(t('form.errSubject'))
-    if (type === 'class') {
-      if (toMin(end) <= toMin(start)) return setError(t('form.errTimes'))
-      return onSubmit({ id, type, subject: subject.trim(), weekday: Number(weekday), start, end, room: room.trim() })
-    }
-    if (!date || date < today) return setError(t('form.errDate'))
-    if (type === 'exam') {
-      const list = toChapters(chapters, initial?.chapters)
+    if (type === 'class')
+      return onSubmit({ id, type, subject: v.subject.trim(), weekday: Number(v.weekday), start: v.start, end: v.end, room: v.room.trim() })
+    if (type === 'exam')
       return onSubmit({
-        id, type, subject: subject.trim(), date, time: time || '09:00',
-        duration: Math.max(0.5, Number(duration) || 2), difficulty,
-        chapters: list.length ? list : [{ id: 'c0', title: t('form.defaultChapter') }],
+        id, type, subject: v.subject.trim(), date: v.date, time: v.time || '09:00',
+        duration: Math.max(0.5, Number(v.duration) || 2), difficulty: v.difficulty,
+        chapters: chapters.length ? chapters : [{ id: 'c0', title: t('form.defaultChapter') }],
       })
-    }
-    if (!title.trim()) return setError(t('form.errTitle'))
-    const h = Number(hours)
-    if (!(h >= 0.5 && h <= 40)) return setError(t('form.errHours'))
-    return onSubmit({ id, type, title: title.trim(), subject: subject.trim(), date, time: time || '18:00', hours: Math.round(h * 2) / 2, difficulty })
+    return onSubmit({ id, type, title: v.title.trim(), subject: v.subject.trim(), date: v.date, time: v.time || '18:00', hours: Math.round(Number(v.hours) * 2) / 2, difficulty: v.difficulty })
   }
 
-  const typeOptions = TYPES.map((v) => ({ value: v, label: t(`items.types.${v}`), icon: v }))
-
   return (
-    <form onSubmit={submit} className={bare ? 'space-y-4' : 'card animate-fade-up space-y-4'} noValidate>
-      {!bare && <h2 className="section-title">{initial ? t('form.editTitle') : t('form.addTitle')}</h2>}
+    <form ref={formRef} onSubmit={submit} className={bare ? 'space-y-5' : 'space-y-5 rounded-card bg-surface p-5 ring-1 ring-line'} noValidate>
+      {!bare && <h2 className="text-title">{initial ? t('form.editTitle') : t('form.addTitle')}</h2>}
 
       {/* Le type n'est modifiable qu'à la création */}
       {!initial && (
-        <Segmented name={field('type')} legend={t('form.type')} options={typeOptions} value={type} onChange={(v) => { setType(v); setTime(v === 'exam' ? '09:00' : '18:00'); setError('') }} cols={4} />
+        <Segmented
+          name={f('type')}
+          legend={t('form.type')}
+          cols={4}
+          value={type}
+          onChange={(nt) => {
+            setType(nt)
+            setV((cur) => ({ ...cur, time: nt === 'exam' ? '09:00' : '18:00' }))
+          }}
+          options={TYPES.map((x) => ({ value: x, label: t(`items.types.${x}`), icon: x }))}
+        />
       )}
 
       {isTask && (
-        <div>
-          <label htmlFor={field('title')} className="label">{t('form.title')}</label>
-          <input id={field('title')} className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('form.titlePlaceholder')} autoComplete="off" />
-        </div>
+        <Input id={f('title')} label={t('form.title')} value={v.title} onChange={(e) => set({ title: e.target.value })} placeholder={t('form.titlePlaceholder')} error={show('title')} autoComplete="off" />
       )}
-
-      <div>
-        <label htmlFor={field('subject')} className="label">{t('form.subject')}</label>
-        <input id={field('subject')} className="input" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={t('form.subjectPlaceholder')} autoComplete="off" required />
-      </div>
+      <Input id={f('subject')} label={t('form.subject')} value={v.subject} onChange={(e) => set({ subject: e.target.value })} placeholder={t('form.subjectPlaceholder')} error={show('subject')} autoComplete="off" />
 
       {type === 'class' ? (
         <>
-          <div>
-            <label htmlFor={field('weekday')} className="label">{t('form.weekday')}</label>
-            <select id={field('weekday')} className="input" value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
-              {WEEK.map((d) => <option key={d} value={d}>{weekdayName(d, lang)}</option>)}
-            </select>
-          </div>
+          <Select id={f('weekday')} label={t('form.weekday')} value={v.weekday} onChange={(e) => set({ weekday: Number(e.target.value) })}>
+            {WEEK.map((d) => <option key={d} value={d}>{weekdayName(d, lang)}</option>)}
+          </Select>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor={field('start')} className="label">{t('form.start')}</label>
-              <input id={field('start')} type="time" className="input" value={start} onChange={(e) => setStart(e.target.value)} />
-            </div>
-            <div>
-              <label htmlFor={field('end')} className="label">{t('form.end')}</label>
-              <input id={field('end')} type="time" className="input" value={end} onChange={(e) => setEnd(e.target.value)} />
-            </div>
+            <Input id={f('start')} type="time" dir="ltr" label={t('form.start')} value={v.start} onChange={(e) => set({ start: e.target.value })} />
+            <Input id={f('end')} type="time" dir="ltr" label={t('form.end')} value={v.end} onChange={(e) => set({ end: e.target.value })} error={show('end')} />
           </div>
-          <div>
-            <label htmlFor={field('room')} className="label">{t('form.room')}</label>
-            <input id={field('room')} className="input" value={room} onChange={(e) => setRoom(e.target.value)} placeholder={t('form.roomPlaceholder')} autoComplete="off" />
-          </div>
+          <Input id={f('room')} label={t('form.room')} value={v.room} onChange={(e) => set({ room: e.target.value })} placeholder={t('form.roomPlaceholder')} autoComplete="off" />
         </>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor={field('date')} className="label">{isTask ? t('form.dueDate') : t('form.date')}</label>
-              <input id={field('date')} type="date" className="input" min={today} value={date} onChange={(e) => setDate(e.target.value)} required />
-            </div>
-            <div>
-              <label htmlFor={field('time')} className="label">{isTask ? t('form.dueTime') : t('form.time')}</label>
-              <input id={field('time')} type="time" className="input" value={time} onChange={(e) => setTime(e.target.value)} />
-            </div>
+            <Input id={f('date')} type="date" dir="ltr" min={today} label={isTask ? t('form.dueDate') : t('form.date')} value={v.date} onChange={(e) => set({ date: e.target.value })} error={show('date')} />
+            <Input id={f('time')} type="time" dir="ltr" label={isTask ? t('form.dueTime') : t('form.time')} value={v.time} onChange={(e) => set({ time: e.target.value })} />
           </div>
-
-          <div>
-            <label htmlFor={field('hours')} className="label">{isTask ? t('form.hours') : t('form.duration')}</label>
-            <input
-              id={field('hours')}
-              type="number"
-              inputMode="decimal"
-              min={0.5}
-              max={isTask ? 40 : 8}
-              step={0.5}
-              className="input"
-              value={isTask ? hours : duration}
-              onChange={(e) => (isTask ? setHours(e.target.value) : setDuration(e.target.value))}
-            />
-          </div>
-
-          <Segmented
-            name={field('diff')}
-            legend={t('form.difficulty')}
-            options={[1, 2, 3].map((d) => ({ value: d, label: t(`form.diff.${d}`), icon: null }))}
-            value={difficulty}
-            onChange={setDifficulty}
+          <Input
+            id={f('hours')}
+            type="number"
+            inputMode="decimal"
+            min={0.5}
+            max={isTask ? 40 : 8}
+            step={0.5}
+            label={isTask ? t('form.hours') : t('form.duration')}
+            value={isTask ? v.hours : v.duration}
+            onChange={(e) => set(isTask ? { hours: e.target.value } : { duration: e.target.value })}
+            error={isTask ? show('hours') : undefined}
           />
-
-          {type === 'exam' && (
-            <div>
-              <label htmlFor={field('chapters')} className="label">{t('form.chapters')}</label>
-              <textarea
-                id={field('chapters')}
-                className="input min-h-[120px] resize-y"
-                value={chapters}
-                onChange={(e) => setChapters(e.target.value)}
-                placeholder={t('form.chaptersPlaceholder')}
-                aria-describedby={field('hint')}
-              />
-              <p id={field('hint')} className="muted mt-1 text-xs">{t('form.chaptersHint')}</p>
-            </div>
-          )}
+          <Segmented
+            name={f('diff')}
+            legend={t('form.difficulty')}
+            size="lg"
+            value={v.difficulty}
+            onChange={(d) => set({ difficulty: d })}
+            options={[1, 2, 3].map((d) => ({ value: d, label: t(`form.diff.${d}`), dots: d }))}
+          />
+          {type === 'exam' && <ChaptersEditor id={f('chapter')} chapters={chapters} onChange={setChapters} />}
         </>
       )}
 
-      {error && (
-        <p role="alert" className="rounded-2xl bg-rose-50 px-4 py-2 text-sm font-medium text-rose-700 dark:bg-rose-500/15 dark:text-rose-200">
-          {error}
-        </p>
-      )}
-
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        {onCancel && (
-          <button type="button" className="btn-ghost" onClick={onCancel}>{t('form.cancel')}</button>
-        )}
-        <button type="submit" className="btn-primary">{initial ? t('form.save') : t('form.add')}</button>
+      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+        {onCancel && <Button variant="ghost" onClick={onCancel}>{t('form.cancel')}</Button>}
+        <Button type="submit" size="lg" icon={initial ? 'check' : 'plus'}>{initial ? t('form.save') : t('form.add')}</Button>
       </div>
     </form>
   )
