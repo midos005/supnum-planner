@@ -18,6 +18,12 @@ function interpolate(str, vars) {
   return str.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? `{${k}}`))
 }
 
+/** Fonction de traduction pour une langue (utilisable hors du contexte React). */
+export function makeT(lang) {
+  const dict = translations[lang] || translations.fr
+  return (key, vars) => interpolate(lookup(dict, key) ?? lookup(translations.fr, key) ?? key, vars)
+}
+
 export function I18nProvider({ lang, children }) {
   // Direction du document : RTL pour l'arabe.
   useEffect(() => {
@@ -27,12 +33,7 @@ export function I18nProvider({ lang, children }) {
   }, [lang])
 
   const value = useMemo(() => {
-    const dict = translations[lang] || translations.fr
-    const t = (key, vars) => {
-      const v = lookup(dict, key) ?? lookup(translations.fr, key) ?? key
-      return interpolate(v, vars)
-    }
-    return { lang, t, isRTL: lang === 'ar' }
+    return { lang, t: makeT(lang), isRTL: lang === 'ar' }
   }, [lang])
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>

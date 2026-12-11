@@ -10,6 +10,9 @@ import { addDays } from '../src/lib/dates.js'
 import { migrateV1, defaultSettings } from '../src/lib/storage.js'
 import { busyBlocks, BREAK_MIN, EXAM_MARGIN } from '../src/lib/slots.js'
 import { toMin } from '../src/lib/time.js'
+import { computeReminders, at } from '../src/lib/reminders.js'
+import { buildICS, fold, escapeText, trigger, stamp } from '../src/lib/ics.js'
+import { makeTPure } from './i18n-node.mjs'
 
 let passed = 0
 let section = ''
@@ -180,6 +183,76 @@ test(`pause de ${BREAK_MIN} min et marge de ${EXAM_MARGIN} min avant un examen`,
   const b = busyBlocks('2026-12-14', [{ id: 'e', type: 'exam', date: '2026-12-14', time: '09:00', duration: 2 }])
   assert.deepEqual([b[0].start, b[0].end], [toMin('08:00'), toMin('11:00')])
 })
+
+group('Rappels (calcul)')
+{
+  const t = makeTPure('fr')
+  const start = '2026-12-13' // dimanche, veille de l'examen de Python
+  const items = buildSampleItems('2026-12-11')
+  const st = settings()
+  const plan = generatePlan({ items, settings: st, startDate: start })
+  const state = { items, settings: st, plan, completed: {}, lang: 'fr' }
+  const now = at(start, toMin('07:00'))
+  const list = computeReminders(state, now, t)
+  test('rappel 5 min avant chaque tâche à venir (aujourd’hui et demain)', () => {
+    const first = plan.days[0].tasks[0]
+    const r = list.find((x) => x.id === `task:${first.id}`)
+    assert.ok(r, 'rappel manquant')
+    assert.equal(r.at, at(start, toMin(first.start) - 5))
+  })
+  test('rappel du coucher 30 min avant, réveil le jour de l’examen (≤ 2 h avant)', () => {
+    assert.equal(list.find((x) => x.id === `bed:${start}`).at, at(start, toMin('22:30')))
+    const wake = list.find((x) => x.kind === 'examMorning')
+    assert.equal(wake.at, at('2026-12-14', toMin('07:00')))
+  })
+  test('uniquement le futur, dans les 24 h, triés', () => {
+    assert.ok(list.every((x) => x.at > now && x.at <= now + 24 * 3600e3))
+    assert.ok(list.every((x, i) => i === 0 || list[i - 1].at <= x.at))
+  })
+  test('rappels désactivés → absents ; tâche cochée → pas de rappel', () => {
+    const first = plan.days[0].tasks[0]
+    const off = { ...state, completed: { [first.id]: { task: first, doneOn: start } }, settings: { ...st, reminders: { ...st.reminders, bedtime: false, examMorning: false } } }
+    const l2 = computeReminders(off, now, t)
+    assert.ok(!l2.some((x) => x.kind === 'bedtime' || x.kind === 'examMorning'))
+    assert.ok(!l2.some((x) => x.id === `task:${first.id}`))
+  })
+  test('veille d’un rendu à 19:00', () => {
+    const due = items.find((i) => i.type === 'assignment')
+    const eve = addDays(due.date, -1)
+    const l3 = computeReminders({ ...state, plan: null }, at(eve, toMin('08:00')), t)
+    assert.equal(l3.find((x) => x.kind === 'dueEve').at, at(eve, toMin('19:00')))
+  })
+}
+
+group('Export calendrier (.ics)')
+{
+  const t = makeTPure('fr')
+  const items = buildSampleItems('2026-12-11')
+  const plan = generatePlan({ items, settings: settings(), startDate: '2026-12-11' })
+  const ics = buildICS({ items, settings: settings(), plan, completed: {} }, { today: '2026-12-11', now: new Date(Date.UTC(2026, 11, 11)), t })
+  const lines = ics.split('\r\n')
+  test('structure : VCALENDAR, un VEVENT par tâche / examen / rendu / cours, une VALARM au moins par événement', () => {
+    assert.equal(lines[0], 'BEGIN:VCALENDAR')
+    const events = lines.filter((l) => l === 'BEGIN:VEVENT').length
+    const expected = plan.days.flatMap((d) => d.tasks).length + items.length
+    assert.equal(events, expected)
+    assert.ok(lines.filter((l) => l === 'BEGIN:VALARM').length >= events)
+    assert.equal(lines.filter((l) => l.startsWith('BEGIN')).length, lines.filter((l) => l.startsWith('END')).length)
+  })
+  test('cours récurrents (RRULE hebdomadaire) et lignes ≤ 75 octets', () => {
+    assert.ok(lines.some((l) => l.startsWith('RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=')))
+    const enc = new TextEncoder()
+    assert.ok(lines.every((l) => enc.encode(l).length <= 75))
+  })
+  test('helpers : échappement, pliage, déclencheurs, horodatage', () => {
+    assert.equal(escapeText('a,b;c\nd'), 'a\\,b\;c\\nd')
+    assert.equal(fold('x'.repeat(80)).split('\r\n ').map((p) => p.length).join(','), '75,5')
+    assert.equal(trigger(5), '-PT5M')
+    assert.equal(trigger(90), '-PT1H30M')
+    assert.equal(trigger(1440), '-P1D')
+    assert.equal(stamp('2026-12-14', 540), '20261214T090000')
+  })
+}
 
 group('Cas limites')
 test('trop peu de temps → non planifié signalé, jamais plus que le max', () => {

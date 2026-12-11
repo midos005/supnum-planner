@@ -9,13 +9,15 @@ import { playChime, unlockAudio } from '../lib/sound.js'
 
 export const DURATIONS = { work: 25 * 60, break: 5 * 60 }
 
-export function usePomodoro({ onWorkComplete }) {
+export function usePomodoro({ onWorkComplete, onBreakComplete }) {
   const [mode, setMode] = useState('work') // 'work' | 'break'
   const [endAt, setEndAt] = useState(null) // timestamp de fin si en cours
   const [remaining, setRemaining] = useState(DURATIONS.work) // secondes
   const [justFinished, setJustFinished] = useState(null) // 'work' | 'break' | null
   const onCompleteRef = useRef(onWorkComplete)
   onCompleteRef.current = onWorkComplete
+  const onBreakRef = useRef(onBreakComplete)
+  onBreakRef.current = onBreakComplete
 
   const running = endAt !== null
 
@@ -30,6 +32,7 @@ export function usePomodoro({ onWorkComplete }) {
         setEndAt(null)
         setJustFinished(mode)
         if (mode === 'work') onCompleteRef.current?.()
+        else onBreakRef.current?.()
         const next = mode === 'work' ? 'break' : 'work'
         setMode(next)
         setRemaining(DURATIONS[next])

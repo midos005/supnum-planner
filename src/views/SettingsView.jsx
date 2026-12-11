@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
+import RemindersSettings from '../components/RemindersSettings.jsx'
 import Icon from '../components/Icon.jsx'
 import { formatHours, weekdayName } from '../lib/dates.js'
 import { toMin } from '../lib/time.js'
@@ -11,7 +12,7 @@ import { toMin } from '../lib/time.js'
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 const HOUR_OPTIONS = Array.from({ length: 21 }, (_, i) => i / 2) // 0 à 10 h
 
-export default function SettingsView({ state, actions }) {
+export default function SettingsView({ state, today, actions }) {
   const { t, lang } = useI18n()
   const [dialog, setDialog] = useState(null) // 'reset' | 'sample' | null
   const [name, setName] = useState(state.name)
@@ -96,11 +97,11 @@ export default function SettingsView({ state, actions }) {
           <h2 id="set-availability" className="section-title">{t('set.availability')}</h2>
           <p className="muted mt-1 text-sm">{t('set.availabilityHint')}</p>
         </div>
-        <div className="grid grid-cols-3 gap-3">
+        <div className="space-y-2">
           {['dayStart', 'dayEnd', 'bedtime'].map((k) => (
-            <div key={k}>
-              <label htmlFor={`set-${k}`} className="label">{t(`set.${k}`)}</label>
-              <input id={`set-${k}`} type="time" className="input px-3" value={win[k]} onChange={(e) => saveWindow({ [k]: e.target.value })} />
+            <div key={k} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-3 py-1 dark:bg-slate-800/60">
+              <label htmlFor={`set-${k}`} className="text-sm font-medium">{t(`set.${k}`)}</label>
+              <input id={`set-${k}`} type="time" dir="ltr" className="input w-40 bg-white py-1.5 dark:bg-slate-900" value={win[k]} onChange={(e) => saveWindow({ [k]: e.target.value })} />
             </div>
           ))}
         </div>
@@ -131,6 +132,8 @@ export default function SettingsView({ state, actions }) {
           </div>
         </fieldset>
       </section>
+
+      <RemindersSettings state={state} today={today} actions={actions} notify={actions.notify} />
 
       <section className="card space-y-3">
         <h2 className="section-title">{t('set.data')}</h2>

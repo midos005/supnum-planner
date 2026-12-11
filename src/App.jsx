@@ -3,7 +3,7 @@
  * navigation par onglets et minuteur Pomodoro partagé.
  */
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { I18nProvider } from './i18n/I18nContext.jsx'
+import { I18nProvider, makeT } from './i18n/I18nContext.jsx'
 import { translations } from './i18n/translations.js'
 import Header from './components/Header.jsx'
 import BottomNav from './components/BottomNav.jsx'
@@ -19,6 +19,8 @@ import { buildSampleItems } from './lib/sampleData.js'
 import { subjectColor } from './lib/colors.js'
 import { usePomodoro } from './hooks/usePomodoro.js'
 import { useToday } from './hooks/useToday.js'
+import { useReminders } from './hooks/useReminders.js'
+import { showNotification } from './lib/notify.js'
 import { nowMinutes } from './lib/time.js'
 
 // La vue Stats (Recharts, ~350 ko) n'est chargée qu'à la première ouverture.
@@ -61,10 +63,43 @@ export default function App() {
     [today],
   )
 
+  const t = useMemo(() => makeT(state.lang), [state.lang])
+  const reminders = state.settings.reminders
+
+  // Rappels liés au planning (prochaine tâche, coucher, réveil d'examen, veille de rendu).
+  useReminders(state, t, (r) => setNotice(`${r.title} · ${r.body}`))
+
+  /** Notification « système » si l'appli n'est pas au premier plan (sinon le message dans l'appli suffit). */
+  const notifyIfHidden = (title, body, tag) => {
+    if (document.visibilityState !== 'visible') showNotification(title, { body, tag, lang: state.lang })
+  }
+
+  // Étude continue : minutes de travail Pomodoro enchaînées sans vraie pause (≥ 15 min).
+  const continuous = useRef({ minutes: 0, lastEnd: 0 })
+
   // Pomodoro : +1 session aujourd'hui à la fin de chaque période de travail.
   const pomodoro = usePomodoro({
-    onWorkComplete: () =>
-      setState((s) => ({ ...s, pomodoro: { ...s.pomodoro, [today]: (s.pomodoro[today] || 0) + 1 } })),
+    onWorkComplete: () => {
+      setState((s) => ({ ...s, pomodoro: { ...s.pomodoro, [today]: (s.pomodoro[today] || 0) + 1 } }))
+      if (reminders.pomodoroEnd) notifyIfHidden(t('remind.pomoWorkTitle'), t('remind.pomoWorkBody'), 'pomodoro')
+      // Pause conseillée après 90 min d'étude continue
+      const now = Date.now()
+      const c = continuous.current
+      const workMin = 25
+      if (c.lastEnd && now - c.lastEnd - workMin * 60000 > 15 * 60000) c.minutes = 0
+      c.minutes += workMin
+      c.lastEnd = now
+      if (c.minutes >= 90) {
+        c.minutes = 0
+        if (reminders.break90) {
+          setNotice(`${t('remind.break90Title')} ${t('remind.break90Body')}`)
+          showNotification(t('remind.break90Title'), { body: t('remind.break90Body'), tag: 'break90', lang: state.lang })
+        }
+      }
+    },
+    onBreakComplete: () => {
+      if (reminders.pomodoroEnd) notifyIfHidden(t('remind.pomoBreakTitle'), t('remind.pomoBreakBody'), 'pomodoro')
+    },
   })
 
   // Titre de l'onglet = minuteur quand il tourne.
@@ -120,6 +155,7 @@ export default function App() {
         setView('today')
       },
       goTo: (v) => setView(v),
+      notify: (msg) => setNotice(msg),
     }),
     [today, updateAndReplan, state.lang],
   )

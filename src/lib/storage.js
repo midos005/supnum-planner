@@ -23,6 +23,18 @@ export function defaultSettings() {
     dayStart: '08:00',
     dayEnd: '22:00',
     bedtime: '23:00',
+    // Rappels (étape 3) : chacun activable séparément
+    reminders: {
+      nextTask: true,
+      nextTaskMinutes: 5,
+      pomodoroEnd: true,
+      break90: true,
+      bedtime: true,
+      examMorning: true,
+      wakeTime: '07:00',
+      dueEve: true,
+      sound: true,
+    },
   }
 }
 
@@ -101,6 +113,7 @@ export function normalize(parsed) {
       ...base.settings,
       ...(parsed.settings || {}),
       maxHoursByDay: { ...base.settings.maxHoursByDay, ...(parsed.settings?.maxHoursByDay || {}) },
+      reminders: { ...base.settings.reminders, ...(parsed.settings?.reminders || {}) },
     },
   }
 }
