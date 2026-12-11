@@ -1,7 +1,7 @@
 /**
  * Accueil en 3 étapes visibles : 1. prénom, 2. rythme (heures par jour,
  * coucher), 3. échéances. « Voir un exemple » est proposé dès la première
- * étape (démo) et à la dernière.
+ * étape, juste sous le texte d'accueil (visible sans défiler), et à la dernière.
  */
 import { useState } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
@@ -71,17 +71,21 @@ export default function Onboarding({ state, today, actions }) {
               {/* Héros : le logo en 3D (repli SVG sans WebGL ou avec « réduire les animations ») */}
               <Lazy3D
                 scene="hero"
-                className="h-64 overflow-hidden rounded-sheet bg-primary-soft/50"
+                className="h-48 overflow-hidden rounded-sheet bg-primary-soft/50"
                 fallback={<LogoIllustration variant="hero" className="h-full w-full p-6" />}
               />
               <h1 className="mt-5 text-display">{t('onb.welcome')}</h1>
               <p className="mt-3 text-body text-muted">{t('onb.intro')}</p>
+              {/* Démo : visible sans défiler, juste sous le texte d'accueil (bouton secondaire) */}
+              <Button variant="soft" size="lg" icon="sparkles" onClick={actions.loadSample} full className="mt-5" aria-describedby="onb-sample-hint">
+                {t('onb.seeSample')}
+              </Button>
+              <p id="onb-sample-hint" className="mt-2 text-center text-caption text-muted">{t('onb.sampleHint')}</p>
             </div>
             <Card>
               <Input id="onb-name" label={t('onb.nameLabel')} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('onb.namePlaceholder')} autoComplete="given-name" enterKeyHint="next" autoFocus />
             </Card>
             <Button type="submit" size="lg" full iconEnd="chevron-right" disabled={!name.trim()}>{t('onb.next')}</Button>
-            {sample}
           </form>
         )}
 
