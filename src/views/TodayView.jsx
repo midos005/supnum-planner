@@ -38,17 +38,18 @@ function NextTask({ task, state, colorOf, actions }) {
     <section aria-labelledby="next-title" className="overflow-hidden rounded-card bg-primary text-primary-fg shadow-float">
       <div className="space-y-3 p-5">
         <p id="next-title" className="text-caption font-semibold uppercase tracking-wider opacity-85">{t('today.next')}</p>
-        <div className="flex items-start gap-3">
-          <span className="mt-1 h-10 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: colorOf(task.subject) }} aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-title"><bdi>{title}</bdi></p>
-            <p className="tabular mt-1 text-small opacity-90">
-              {task.start && <bdi dir="ltr">{formatTime(task.start)}–{formatTime(task.end)}</bdi>}
-              {task.start && ' · '}
-              {task.kind !== 'review' && `${task.subject} · `}
-              {formatHours(task.hours, lang)}
-            </p>
-          </div>
+        {/* Titre et horaire alignés sur le même bord que le libellé et le badge ;
+            la couleur de la matière est une pastille dans la ligne (pas une barre
+            en tête de ligne, qui décalait le texte et disparaissait sur l'indigo). */}
+        <div className="min-w-0">
+          <p className="text-title"><bdi>{title}</bdi></p>
+          <p className="tabular mt-1 text-small opacity-90">
+            <span className="me-1.5 inline-block h-2.5 w-2.5 rounded-full align-baseline ring-2 ring-white/70" style={{ backgroundColor: colorOf(task.subject) }} aria-hidden="true" />
+            {task.start && <bdi dir="ltr">{formatTime(task.start)}–{formatTime(task.end)}</bdi>}
+            {task.start && ' · '}
+            {task.kind !== 'review' && <><bdi>{task.subject}</bdi>{' · '}</>}
+            <bdi>{formatHours(task.hours, lang)}</bdi>
+          </p>
         </div>
         <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-caption font-semibold">
           <Icon name={METHOD_ICON[method]} size={14} />
