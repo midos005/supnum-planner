@@ -55,7 +55,15 @@ async function demoState() {
   return JSON.parse(state)
 }
 
-const shoot = (page, name) => page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true })
+/**
+ * Capture pleine page. L'en-tête et la barre du bas (position fixe) sont rendus
+ * statiques le temps de la capture, sinon ils apparaissent au milieu de l'image.
+ */
+async function shoot(page, name) {
+  const style = await page.addStyleTag({ content: 'header.sticky, nav[aria-label] { position: static !important; }' })
+  await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true })
+  await style.evaluate((el) => el.remove())
+}
 const nav = (page, i) => page.locator('nav[aria-label] button').nth(i).click()
 
 const base = await demoState()

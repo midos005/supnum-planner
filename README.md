@@ -39,7 +39,15 @@ During exams, students juggle exams, assignments, lab reports and still-running 
 | 🌍 **French / Arabic** | One-tap switch, full RTL (including the timeline and charts), Inter + Noto Naskh Arabic fonts. |
 | 🎬 **Demo data** | "Load an example" fills a real L3 SupNum week: 4 exams (Python, English, Big Data, Communication), 1 assignment, 1 lab report and the class timetable. |
 
-**Design:** calm indigo and green palette, rounded cards and light animations (disabled with `prefers-reduced-motion`). The layout is mobile-first, and dark mode follows the system setting automatically.
+## Design system
+
+- **Look:** calm, flat surfaces with thin borders. Soft shadows appear only on floating elements (bottom bar, sheets, toasts).
+- **Colour:** primary teal `#0F766E`, plus success, warning and danger roles. All colours are semantic tokens (CSS variables) with separate light and dark values, checked against WCAG AA. Each subject gets its own colour, with a light-mode and a dark-mode variant.
+- **Type:** Plus Jakarta Sans for Latin text and Noto Sans Arabic for Arabic. The scale is display / title / heading / body / caption in `rem`, one step larger in Arabic with a 1.75 line height. Times and counters use tabular figures.
+- **Icons:** one set (lucide-react, 1.75 stroke, 16/20/24 px). Icons are `aria-hidden` when decorative and labelled when they carry meaning. Directional icons are mirrored in Arabic. The UI contains no emoji.
+- **Components (`src/ui/`):** Button, Card, Badge, Chip, Input, Select, Toggle, Segmented, Sheet (a bottom sheet on mobile), EmptyState, Skeleton, Toast with Undo, ProgressBar and ProgressRing.
+- **Motion:** 150–250 ms ease-out on ticking a task, finishing a day, switching tabs and opening a sheet. Everything is disabled with `prefers-reduced-motion`. Ticking a task also triggers a short vibration (`navigator.vibrate`) where supported.
+- **Navigation:** 4 tabs plus a central **Add** button. **More** groups Deadlines, Stats and Settings. Safe areas (notch, home bar) are respected. On desktop, the app is a centred column with a maximum width.
 **Accessibility:** real checkboxes, radios and switches, with labels on every input. Keyboard focus is always visible, touch targets are at least 44 px, and dialogs trap focus and close with Esc. `aria-live` announcements and screen-reader text alternatives for every chart are included too.
 
 ## How the planner works
@@ -113,21 +121,24 @@ src/
     dates.js, time.js, sampleData.js, sound.js, colors.js
   i18n/                     # FR / AR translations, RTL
   hooks/                    # usePomodoro, useReminders, useInstallPrompt, useToday…
-  components/               # ItemForm, DayTimeline, TaskItem, QuestionsDialog, MethodsLibrary, RemindersSettings…
-  views/                    # Onboarding, Today, Planning, Deadlines, Focus, Stats, Settings
+  ui/                       # design-system components (Button, Card, Sheet, Toast…)
+  components/               # Icon (lucide), ItemForm, DayTimeline, TaskItem, BottomNav, QuestionsDialog…
+  views/                    # Onboarding, Today, Planning, Deadlines, Focus, Stats, Settings, More
 public/                     # icons, sw-notify.js (notification clicks)
 scripts/test-scheduler.mjs  # test suite
 ```
 
 ## Screenshots
 
-| Onboarding | Today (timeline) | Planning | Deadlines |
+| Onboarding | Today | Planning (week) | Add (sheet) |
 |---|---|---|---|
-| ![](docs/screenshots/onboarding.png) | ![](docs/screenshots/today.png) | ![](docs/screenshots/planning.png) | ![](docs/screenshots/deadlines.png) |
+| ![](docs/screenshots/onboarding.png) | ![](docs/screenshots/today.png) | ![](docs/screenshots/planning.png) | ![](docs/screenshots/add.png) |
 
-| Focus on a task | Study methods | Reminders | Stats (dark) | Arabic (RTL) |
+| Focus | Study methods | Settings & reminders | Today (dark) | Arabic (RTL) |
 |---|---|---|---|---|
-| ![](docs/screenshots/focus.png) | ![](docs/screenshots/methods.png) | ![](docs/screenshots/reminders.png) | ![](docs/screenshots/stats-dark.png) | ![](docs/screenshots/today-ar.png) |
+| ![](docs/screenshots/focus.png) | ![](docs/screenshots/methods.png) | ![](docs/screenshots/reminders.png) | ![](docs/screenshots/today-dark.png) | ![](docs/screenshots/today-ar.png) |
+
+Every view in light/dark mode and in French/Arabic: [`docs/screenshots/after/`](docs/screenshots/after) (the earlier UI is in [`before/`](docs/screenshots/before)). To regenerate them, run `node scripts/screenshots.mjs docs/screenshots/after` while `npm run dev` is running (uses `playwright-core` with a local Chromium-based browser).
 
 ## License
 

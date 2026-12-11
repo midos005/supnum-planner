@@ -27,7 +27,7 @@ We didn't want another to-do list. We wanted an assistant that **does the planni
 
 ## How we built it
 
-- **React 18 + Vite + Tailwind CSS**, mobile-first, with automatic dark mode and logical CSS properties. The same components work in LTR and RTL.
+- **React 18 + Vite + Tailwind CSS**, mobile-first, built on a small design system: semantic colour tokens for light and dark mode, a type scale, and a dozen reusable components. Icons come from lucide (no emoji), and logical CSS properties let the same components work in LTR and RTL.
 - **No backend:** everything lives in `localStorage`, with a versioned schema and a v1 → v2 migration, so early users kept their data.
 - **A two-pass scheduler, written as pure, tested functions** (73 automated tests):
   1. *What:* minutes-based capacity planning. The item under the most "pressure" (remaining work ÷ capacity before its deadline) gets time first, protected by an Earliest-Deadline-First slack check so a closer deadline is never put at risk.
