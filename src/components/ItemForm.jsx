@@ -55,7 +55,7 @@ function toChapters(text, previous = []) {
     })
 }
 
-export default function ItemForm({ initial, today, onSubmit, onCancel, defaultType = 'exam' }) {
+export default function ItemForm({ initial, today, onSubmit, onCancel, defaultType = 'exam', bare = false }) {
   const { t, lang } = useI18n()
   const uid = useId()
   const [type, setType] = useState(initial?.type || defaultType)
@@ -102,8 +102,8 @@ export default function ItemForm({ initial, today, onSubmit, onCancel, defaultTy
   const typeOptions = TYPES.map((v) => ({ value: v, label: t(`items.types.${v}`), icon: v }))
 
   return (
-    <form onSubmit={submit} className="card animate-fade-up space-y-4" noValidate>
-      <h2 className="section-title">{initial ? t('form.editTitle') : t('form.addTitle')}</h2>
+    <form onSubmit={submit} className={bare ? 'space-y-4' : 'card animate-fade-up space-y-4'} noValidate>
+      {!bare && <h2 className="section-title">{initial ? t('form.editTitle') : t('form.addTitle')}</h2>}
 
       {/* Le type n'est modifiable qu'à la création */}
       {!initial && (

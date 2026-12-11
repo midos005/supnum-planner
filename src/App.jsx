@@ -1,12 +1,15 @@
 /**
  * Composant racine : état global (sauvegardé dans localStorage), actions,
- * navigation par onglets et minuteur Pomodoro partagé.
+ * navigation (4 onglets + bouton « Ajouter » + « Plus »), minuteur Pomodoro
+ * partagé, toasts de confirmation avec « Annuler ».
  */
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { I18nProvider, makeT } from './i18n/I18nContext.jsx'
 import { translations } from './i18n/translations.js'
 import Header from './components/Header.jsx'
 import BottomNav from './components/BottomNav.jsx'
+import AddSheet from './components/AddSheet.jsx'
+import MoreView from './views/MoreView.jsx'
 import Onboarding from './views/Onboarding.jsx'
 import TodayView from './views/TodayView.jsx'
 import PlanningView from './views/PlanningView.jsx'
@@ -17,7 +20,8 @@ import { clearState, initialState, loadState, saveState } from './lib/storage.js
 import { isDeadline, PLAN_VERSION, replan, sortItems } from './lib/scheduler.js'
 import { buildSampleItems } from './lib/sampleData.js'
 import { subjectColor } from './lib/colors.js'
-import { ToastProvider } from './ui/index.js'
+import { PageSkeleton, useToast } from './ui/index.js'
+import { tasksForDate } from './lib/stats.js'
 import { usePrefersDark } from './hooks/usePrefersDark.js'
 import { usePomodoro } from './hooks/usePomodoro.js'
 import { useToday } from './hooks/useToday.js'
@@ -33,7 +37,9 @@ const StatsView = lazy(() => import('./views/StatsView.jsx'))
 export default function App() {
   const [state, setState] = useState(loadState)
   const [view, setView] = useState('today')
-  const [notice, setNotice] = useState('')
+  const [add, setAdd] = useState(null) // panneau « Ajouter / Modifier » : { initial?, type? }
+  const toast = useToast()
+  const setNotice = useCallback((message) => toast.show({ message }), [toast])
   const today = useToday()
   const mainRef = useRef(null)
 
@@ -49,13 +55,6 @@ export default function App() {
 
   // Sauvegarde automatique à chaque changement.
   useEffect(() => saveState(state), [state])
-
-  // Petit message temporaire (annoncé par aria-live).
-  useEffect(() => {
-    if (!notice) return
-    const id = setTimeout(() => setNotice(''), 2500)
-    return () => clearTimeout(id)
-  }, [notice])
 
   /** Applique une modification puis régénère le planning. */
   const updateAndReplan = useCallback(
@@ -149,13 +148,26 @@ export default function App() {
       setSettings: (patch) => updateAndReplan((s) => ({ ...s, settings: { ...s.settings, ...patch } })),
       addItem: (item) => updateAndReplan((s) => ({ ...s, items: [...s.items, item] })),
       updateItem: (item) => updateAndReplan((s) => ({ ...s, items: s.items.map((e) => (e.id === item.id ? item : e)) })),
-      deleteItem: (id) =>
+      // Suppression immédiate + toast « Annuler » (restaure l'élément, ses tâches cochées et le planning)
+      deleteItem: (id) => {
+        const cur = stateRef.current
+        const snapshot = { items: cur.items, completed: cur.completed, plan: cur.plan }
+        const it = cur.items.find((e) => e.id === id)
+        const name = it ? (it.type === 'assignment' || it.type === 'lab' ? it.title : it.subject) : ''
         updateAndReplan((s) => ({
           ...s,
           items: s.items.filter((e) => e.id !== id),
           // On retire aussi ses tâches cochées (et donc ses statistiques).
           completed: Object.fromEntries(Object.entries(s.completed).filter(([, c]) => c.task.itemId !== id)),
-        })),
+        }))
+        const tr = makeT(cur.lang)
+        toast.show({
+          message: tr('toast.deleted', { name }),
+          action: { label: tr('common.undo'), onClick: () => setState((s) => ({ ...s, ...snapshot })) },
+        })
+      },
+      openAdd: (type) => setAdd({ type }),
+      openEdit: (item) => setAdd({ initial: item }),
       finishOnboarding: () => {
         updateAndReplan((s) => ({ ...s, onboarded: true }))
         setView('today')
@@ -183,13 +195,31 @@ export default function App() {
         const task = focusRef.current
         if (task) setState((s) => (s.completed[task.id] ? s : toggleIn(s, task)))
       },
-      toggleTask: (task) => setState((s) => toggleIn(s, task)),
+      toggleTask: (task) => {
+        const wasDone = Boolean(stateRef.current.completed[task.id])
+        setState((s) => toggleIn(s, task))
+        const tr = makeT(stateRef.current.lang)
+        if (wasDone) {
+          // Décocher : toast avec « Annuler » (recoche la tâche)
+          toast.show({ message: tr('toast.unchecked'), action: { label: tr('common.undo'), onClick: () => setState((s) => (s.completed[task.id] ? s : toggleIn(s, task))) } })
+        } else {
+          // Retour tactile court (si l'appareil le permet)
+          try { navigator.vibrate?.(12) } catch { /* non disponible */ }
+          // Dernière tâche du jour cochée → félicitations
+          const todays = tasksForDate(stateRef.current.plan, today)
+          if (task.date === today && todays.length > 0 && todays.every((x) => x.id === task.id || stateRef.current.completed[x.id]))
+            toast.show({ message: tr('toast.dayDone') })
+        }
+      },
       reset: () => {
         clearState()
         setState((s) => ({ ...initialState(), lang: s.lang }))
         setView('today')
       },
-      goTo: (v) => setView(v),
+      goTo: (v) => {
+        setView(v)
+        window.scrollTo({ top: 0 })
+      },
       notify: (msg) => setNotice(msg),
       today,
       setMethod: (key, methodId) =>
@@ -221,6 +251,19 @@ export default function App() {
   }
 
   const props = { state, today, colorOf, actions }
+  const stateRef = useRef(state)
+  stateRef.current = state
+
+  /** Enregistre l'élément du panneau « Ajouter / Modifier ». */
+  const submitItem = (item) => {
+    const editing = Boolean(add?.initial)
+    editing ? actions.updateItem(item) : actions.addItem(item)
+    setAdd(null)
+    toast.show({ message: t(editing ? 'toast.saved' : 'toast.added') })
+  }
+
+  // Sous-pages de « Plus » : en-tête avec bouton retour
+  const subTitle = { exams: t('more.exams'), stats: t('more.stats'), settings: t('more.settings') }[view]
 
   /** Coche / décoche une tâche (et synchronise les rappels de répétition espacée). */
   function toggleIn(s, task) {
@@ -233,20 +276,15 @@ export default function App() {
 
   return (
     <I18nProvider lang={state.lang}>
-      <ToastProvider>
       {!state.onboarded ? (
         <Onboarding state={state} today={today} actions={actions} />
       ) : (
         <>
-          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 dark:focus:bg-slate-900">
-            {state.lang === 'ar' ? 'انتقل إلى المحتوى' : 'Aller au contenu'}
+          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2">
+            {t('nav.skip')}
           </a>
-          <Header
-            onToggleLang={actions.toggleLang}
-            settingsOpen={view === 'settings'}
-            onOpenSettings={() => goTo(view === 'settings' ? 'today' : 'settings')}
-          />
-          <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto max-w-2xl px-4 pb-28 pt-5 outline-none">
+          <Header onToggleLang={actions.toggleLang} title={subTitle} onBack={subTitle ? () => goTo('more') : undefined} />
+          <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto max-w-2xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-5 outline-none">
             <div key={view} className="animate-fade-up">
               {view === 'today' && <TodayView {...props} />}
               {view === 'planning' && <PlanningView {...props} />}
@@ -255,21 +293,18 @@ export default function App() {
                 <FocusView pomodoro={pomodoro} sessionsToday={state.pomodoro[today] || 0} focusTask={focusTask} state={state} actions={actions} />
               )}
               {view === 'stats' && (
-                <Suspense fallback={<div className="card h-64 animate-pulse" />}>
+                <Suspense fallback={<PageSkeleton />}>
                   <StatsView {...props} />
                 </Suspense>
               )}
               {view === 'settings' && <SettingsView {...props} />}
+              {view === 'more' && <MoreView {...props} />}
             </div>
           </main>
-          <BottomNav current={view} onChange={goTo} focusRunning={pomodoro.running} />
+          <BottomNav current={view} onChange={goTo} onAdd={() => setAdd({})} focusRunning={pomodoro.running} />
+          <AddSheet open={Boolean(add)} today={today} initial={add?.initial} defaultType={add?.type} onSubmit={submitItem} onClose={() => setAdd(null)} />
         </>
       )}
-      {/* Notifications courtes */}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4">
-        {notice && <p className="animate-fade-up rounded-2xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-lg dark:bg-white dark:text-slate-900">{notice}</p>}
-      </div>
-      </ToastProvider>
     </I18nProvider>
   )
 }
