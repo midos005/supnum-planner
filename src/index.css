@@ -82,6 +82,8 @@
   body {
     @apply bg-bg font-sans text-body text-fg antialiased;
   }
+  /* Titres et minuteur en Space Grotesk */
+  .text-display, .text-title, .text-heading, .text-timer { @apply font-display; }
   /* Chiffres tabulaires pour heures et compteurs */
   .tabular { font-variant-numeric: tabular-nums; }
   /* Focus clavier toujours visible */

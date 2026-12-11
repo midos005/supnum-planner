@@ -25,7 +25,9 @@ export default {
         ring: v('ring'),
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', '"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
+        sans: ['Inter', '"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
+        // Titres : Space Grotesk (l'arabe retombe sur Noto Sans Arabic)
+        display: ['"Space Grotesk"', '"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
       },
       // Échelle typographique (en rem : elle grandit d'un cran en arabe, voir index.css)
       fontSize: {

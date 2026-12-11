@@ -1,8 +1,8 @@
 {
-  "name": "supnum-planner",
+  "name": "q05",
   "private": true,
   "version": "1.0.0",
-  "description": "SupNum Planner – planning de révisions automatique pour étudiants (Ryze Hacks 2026)",
+  "description": "Q05 – planning de révisions automatique pour étudiants (Ryze Hacks 2026)",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -14,3 +14,13 @@ createRoot(document.getElementById('root')).render(
     </ToastProvider>
   </StrictMode>,
 )
+
+// Écran de démarrage : retiré dès que l'appli est affichée (au moins 500 ms, total < 1 s).
+const splash = document.getElementById('splash')
+if (splash) {
+  const shownFor = performance.now()
+  setTimeout(() => {
+    splash.classList.add('out')
+    setTimeout(() => splash.remove(), 220)
+  }, Math.max(0, 500 - shownFor))
+}

@@ -1,4 +1,4 @@
-# SupNum Planner (Devpost draft)
+# Q05 (Devpost draft)
 
 **Tagline:** Your exams, assignments and lab reports, planned hour by hour, so you can focus, take breaks and actually sleep.
 
@@ -55,7 +55,7 @@ We didn't want another to-do list. We wanted an assistant that **does the planni
 - Wellbeing features work when they are specific and gentle. "You've done your 4 h, go to sleep" beats a generic warning.
 - Honest limits build trust. The .ics export turned a technical weakness (no push server) into a feature that works on every phone.
 
-## What's next for SupNum Planner
+## What's next for Q05
 
 - **Push notifications** through a tiny serverless function, for reminders that arrive even when the app is closed.
 - **Import the official SupNum timetable** (PDF or link) instead of typing it.

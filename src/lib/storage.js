@@ -11,6 +11,7 @@
  */
 
 export const VERSION = 2
+// Clés historiques conservées malgré le nouveau nom (Q05) : les renommer ferait perdre les données.
 const KEY_V2 = 'supnum-planner:v2'
 const KEY_V1 = 'supnum-planner:v1'
 

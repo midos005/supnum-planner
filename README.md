@@ -1,10 +1,12 @@
-# SupNum Planner
+<p align="center"><img src="public/logo.svg" width="96" alt="Q05 logo" /></p>
 
-> Your exams, assignments and lab reports, planned hour by hour, with reminders, proven study methods and a focus timer. Built for **Ryze Hacks 2026**, category *Wellbeing & Productivity*.
+# Q05
+
+> **Q05**: the Q is a clock whose green hand reaches out of the dial, for time under control. Your exams, assignments and lab reports, planned hour by hour, with reminders, proven study methods and a focus timer. Built for **Ryze Hacks 2026**, category *Wellbeing & Productivity*.
 
 **Live demo:** https://midos005.github.io/supnum-planner/ (installable PWA, works offline)
 
-SupNum Planner is a mobile-first web app that turns a stressful exam period into a calm, realistic plan. You enter your exams (with chapters), assignments, lab reports and weekly class timetable. The app builds a **time-slotted schedule** that avoids your classes, keeps breaks and respects your bedtime. It suggests **how** to study each task, reminds you when to start, rest and sleep, and measures the time you actually spend. It works in **French and Arabic**, with a full right-to-left layout.
+Q05 is a mobile-first web app that turns a stressful exam period into a calm, realistic plan. You enter your exams (with chapters), assignments, lab reports and weekly class timetable. The app builds a **time-slotted schedule** that avoids your classes, keeps breaks and respects your bedtime. It suggests **how** to study each task, reminds you when to start, rest and sleep, and measures the time you actually spend. It works in **French and Arabic**, with a full right-to-left layout.
 
 <p align="center">
   <img src="docs/screenshots/today.png" width="230" alt="Today view with the day timeline" />
@@ -73,7 +75,7 @@ The scheduler is made of pure functions with **73 automated tests** (`npm test`)
 This is a static app with **no push server**, so reminders inside the app are scheduled on the device:
 - They are scheduled with `setTimeout` and shown through the service worker. They only fire when the app is **open, or installed and recently used**. Mobile browsers may suspend background pages.
 - [Notification Triggers](https://developer.chrome.com/docs/web-platform/notification-triggers) are used if the browser supports them. Most browsers don't today.
-- **For reliable alarms**, use **Settings → Export to my calendar (.ics)**. Every task, class, exam and due date gets an alarm, and the phone's calendar app rings even when SupNum Planner is closed.
+- **For reliable alarms**, use **Settings → Export to my calendar (.ics)**. Every task, class, exam and due date gets an alarm, and the phone's calendar app rings even when Q05 is closed.
 
 ## Tech stack
 

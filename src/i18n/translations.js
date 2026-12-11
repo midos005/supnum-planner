@@ -6,7 +6,7 @@
 
 export const translations = {
   fr: {
-    appName: 'SupNum Planner',
+    appName: 'Q05',
     tagline: 'Tes révisions, organisées pour toi.',
     switchLang: 'العربية',
     switchLangLabel: 'Passer en arabe',
@@ -38,7 +38,7 @@ export const translations = {
     onb: {
       welcome: 'Bienvenue !',
       intro:
-        "Ajoute tes examens et leurs chapitres : SupNum Planner répartit tes révisions jour par jour, sans dépasser ton nombre d'heures.",
+        "Ajoute tes examens et leurs chapitres : Q05 répartit tes révisions jour par jour, sans dépasser ton nombre d'heures.",
       nameLabel: 'Ton prénom',
       namePlaceholder: 'ex. Mohamed',
       next: 'Continuer',
@@ -375,7 +375,7 @@ export const translations = {
       deniedHelp: 'Pour les réactiver : réglages du navigateur → Notifications → autoriser ce site.',
       enable: 'Activer les notifications',
       test: 'Tester',
-      testTitle: 'SupNum Planner',
+      testTitle: 'Q05',
       testBody: 'Les rappels fonctionnent bien.',
       nextTask: 'Début de la prochaine tâche',
       minutesBefore: '{min} min avant',
@@ -447,7 +447,7 @@ export const translations = {
   },
 
   ar: {
-    appName: 'مخطط سوبنوم',
+    appName: 'Q05',
     tagline: 'مراجعتك منظمة من أجلك.',
     switchLang: 'Français',
     switchLangLabel: 'التبديل إلى الفرنسية',
@@ -476,7 +476,7 @@ export const translations = {
 
     onb: {
       welcome: 'مرحبًا!',
-      intro: 'أضف امتحاناتك وفصولها: يوزع مخطط سوبنوم مراجعتك يومًا بيوم دون تجاوز عدد ساعاتك.',
+      intro: 'أضف امتحاناتك وفصولها: يوزع Q05 مراجعتك يومًا بيوم دون تجاوز عدد ساعاتك.',
       nameLabel: 'اسمك',
       namePlaceholder: 'مثال: محمد',
       next: 'متابعة',
@@ -799,7 +799,7 @@ export const translations = {
       deniedHelp: 'لإعادة تفعيلها: إعدادات المتصفح ← الإشعارات ← السماح لهذا الموقع.',
       enable: 'تفعيل الإشعارات',
       test: 'تجربة',
-      testTitle: 'مخطط سوبنوم',
+      testTitle: 'Q05',
       testBody: 'التذكيرات تعمل جيدًا.',
       nextTask: 'بداية المهمة القادمة',
       minutesBefore: 'قبل {min} دقيقة',

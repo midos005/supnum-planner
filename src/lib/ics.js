@@ -80,7 +80,7 @@ export function buildICS(state, { today, now = new Date(), t }) {
   const dtstamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
   const r = state.settings.reminders || {}
   const lead = r.nextTaskMinutes ?? 5
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SupNum Planner//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${escapeText(t('appName'))}`]
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Q05//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${escapeText(t('appName'))}`]
 
   // Tâches du planning (à partir d'aujourd'hui, non cochées)
   for (const day of state.plan?.days || []) {
@@ -89,7 +89,7 @@ export function buildICS(state, { today, now = new Date(), t }) {
       if (!task.start || state.completed[task.id]) continue
       const label = task.kind === 'review' ? t('task.review') : task.kind === 'final' ? t('task.final') : task.title
       lines.push(...event({
-        uid: `${task.id}@supnum-planner`, dtstamp,
+        uid: `${task.id}@q05`, dtstamp,
         start: stamp(day.date, toMin(task.start)), end: stamp(day.date, toMin(task.end)),
         summary: `${task.subject} · ${label}`,
         alarms: [{ before: lead }],
@@ -105,7 +105,7 @@ export function buildICS(state, { today, now = new Date(), t }) {
     if (it.type === 'exam') {
       const wake = Math.min(toMin(r.wakeTime || '07:00'), s - 120)
       lines.push(...event({
-        uid: `${it.id}@supnum-planner`, dtstamp,
+        uid: `${it.id}@q05`, dtstamp,
         start: stamp(it.date, s), end: stamp(it.date, s + Math.round((it.duration || 2) * 60)),
         summary: `${t('items.types.exam')} · ${it.subject}`,
         // Réveil du matin + rappel 1 h avant
@@ -113,7 +113,7 @@ export function buildICS(state, { today, now = new Date(), t }) {
       }))
     } else {
       lines.push(...event({
-        uid: `${it.id}@supnum-planner`, dtstamp,
+        uid: `${it.id}@q05`, dtstamp,
         start: stamp(it.date, s), end: stamp(it.date, s + 15),
         summary: `${t(`items.types.${it.type}`)} · ${it.title}`,
         description: it.subject,
@@ -128,7 +128,7 @@ export function buildICS(state, { today, now = new Date(), t }) {
     let first = today
     while (weekday(first) !== c.weekday) first = addDays(first, 1)
     lines.push(...event({
-      uid: `${c.id}@supnum-planner`, dtstamp,
+      uid: `${c.id}@q05`, dtstamp,
       start: stamp(first, toMin(c.start)), end: stamp(first, toMin(c.end)),
       summary: `${t('items.types.class')} · ${c.subject}`,
       location: c.room,
@@ -142,7 +142,7 @@ export function buildICS(state, { today, now = new Date(), t }) {
 }
 
 /** Propose le fichier au téléchargement (le téléphone l'ouvre avec son calendrier). */
-export function downloadICS(content, filename = 'supnum-planner.ics') {
+export function downloadICS(content, filename = 'q05.ics') {
   const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

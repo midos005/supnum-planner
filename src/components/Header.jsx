@@ -4,6 +4,7 @@
  */
 import { useI18n } from '../i18n/I18nContext.jsx'
 import Icon from './Icon.jsx'
+import Logo from './Logo.jsx'
 
 export function LangButton({ onToggleLang }) {
   const { t, lang } = useI18n()
@@ -31,10 +32,7 @@ export default function Header({ onToggleLang, title, onBack }) {
             <span className="text-heading">{t('more.title')}</span>
           </button>
         ) : (
-          <div className="flex items-center gap-2.5">
-            <img src="./favicon.svg" alt="" className="h-8 w-8" />
-            <span className="text-heading tracking-tight">{t('appName')}</span>
-          </div>
+          <Logo variant="wordmark" size={30} label={t('appName')} />
         )}
         <LangButton onToggleLang={onToggleLang} />
       </div>

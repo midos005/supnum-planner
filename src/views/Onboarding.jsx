@@ -8,6 +8,7 @@ import { useI18n } from '../i18n/I18nContext.jsx'
 import { LangButton } from '../components/Header.jsx'
 import ItemForm from '../components/ItemForm.jsx'
 import Icon from '../components/Icon.jsx'
+import Logo from '../components/Logo.jsx'
 import { Button, Card, Input } from '../ui/index.js'
 import { isDeadline } from '../lib/scheduler.js'
 import { formatHours, formatShortDate, formatTime, weekdayName } from '../lib/dates.js'
@@ -38,10 +39,7 @@ export default function Onboarding({ state, today, actions }) {
             {t('onb.back')}
           </button>
         ) : (
-          <div className="flex items-center gap-2.5">
-            <img src="./favicon.svg" alt="" className="h-9 w-9" />
-            <span className="text-heading">{t('appName')}</span>
-          </div>
+          <Logo variant="wordmark" size={30} label={t('appName')} />
         )}
         <LangButton onToggleLang={actions.toggleLang} />
       </div>
@@ -68,9 +66,10 @@ export default function Onboarding({ state, today, actions }) {
             }}
           >
             <div>
-              <span className="flex h-14 w-14 items-center justify-center rounded-card bg-primary-soft text-primary-soft-fg" aria-hidden="true">
-                <Icon name="calendar-check" size={28} />
-              </span>
+              {/* Héros : logo (remplacé par la scène 3D dans la partie 2) */}
+              <div className="flex justify-center rounded-sheet bg-primary-soft/60 py-8">
+                <Logo size={112} />
+              </div>
               <h1 className="mt-5 text-display">{t('onb.welcome')}</h1>
               <p className="mt-3 text-body text-muted">{t('onb.intro')}</p>
             </div>
