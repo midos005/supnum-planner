@@ -10,6 +10,7 @@ import Header from './components/Header.jsx'
 import BottomNav from './components/BottomNav.jsx'
 import AddSheet from './components/AddSheet.jsx'
 import MoreView from './views/MoreView.jsx'
+import Celebration from './three/Celebration.jsx'
 import Onboarding from './views/Onboarding.jsx'
 import TodayView from './views/TodayView.jsx'
 import PlanningView from './views/PlanningView.jsx'
@@ -38,6 +39,7 @@ export default function App() {
   const [state, setState] = useState(loadState)
   const [view, setView] = useState('today')
   const [add, setAdd] = useState(null) // panneau « Ajouter / Modifier » : { initial?, type? }
+  const [celebrate, setCelebrate] = useState(false) // célébration 3D de fin de journée
   const toast = useToast()
   const setNotice = useCallback((message) => toast.show({ message }), [toast])
   const today = useToday()
@@ -207,8 +209,10 @@ export default function App() {
           try { navigator.vibrate?.(12) } catch { /* non disponible */ }
           // Dernière tâche du jour cochée → félicitations
           const todays = tasksForDate(stateRef.current.plan, today)
-          if (task.date === today && todays.length > 0 && todays.every((x) => x.id === task.id || stateRef.current.completed[x.id]))
+          if (task.date === today && todays.length > 0 && todays.every((x) => x.id === task.id || stateRef.current.completed[x.id])) {
             toast.show({ message: tr('toast.dayDone') })
+            setCelebrate(true)
+          }
         }
       },
       reset: () => {
@@ -253,6 +257,7 @@ export default function App() {
   const props = { state, today, colorOf, actions }
   const stateRef = useRef(state)
   stateRef.current = state
+  const endCelebration = useCallback(() => setCelebrate(false), [])
 
   /** Enregistre l'élément du panneau « Ajouter / Modifier ». */
   const submitItem = (item) => {
@@ -302,6 +307,7 @@ export default function App() {
             </div>
           </main>
           <BottomNav current={view} onChange={goTo} onAdd={() => setAdd({})} focusRunning={pomodoro.running} />
+          {celebrate && <Celebration onDone={endCelebration} />}
           <AddSheet open={Boolean(add)} today={today} initial={add?.initial} defaultType={add?.type} onSubmit={submitItem} onClose={() => setAdd(null)} />
         </>
       )}

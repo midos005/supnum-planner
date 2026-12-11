@@ -12,6 +12,8 @@ import { formatHours } from '../lib/dates.js'
 import { methodOf } from '../lib/methods.js'
 import { hoursByMethod, hoursBySubject, plannedVsActual, streak } from '../lib/stats.js'
 import { usePrefersDark } from '../hooks/usePrefersDark.js'
+import Lazy3D from '../three/Lazy3D.jsx'
+import LogoIllustration from '../three/LogoIllustration.jsx'
 
 /** Couleurs résolues des tokens (Recharts dessine en SVG avec des attributs). */
 const PALETTE = {
@@ -80,6 +82,31 @@ export default function StatsView({ state, today, colorOf }) {
           </Card>
         ))}
       </div>
+
+      {/* Tours 3D (décoratives) + légende 2D avec les mêmes données */}
+      {data.length > 0 && (
+        <Card as="section" aria-labelledby="stats-towers" padded={false} className="overflow-hidden">
+          <div className="px-5 pt-5">
+            <h2 id="stats-towers" className="text-heading">{t('stats.towerTitle')}</h2>
+            <p className="text-caption text-muted" aria-hidden="true">{t('stats.towerHint')}</p>
+          </div>
+          <Lazy3D
+            scene="stats"
+            className="h-60"
+            data={data.slice(0, 8).map((d) => ({ ...d, color: colorOf(d.subject) }))}
+            fallback={<LogoIllustration variant="towers" towers={data.slice(0, 8).map((d) => ({ hours: d.hours, color: colorOf(d.subject) }))} className="h-full w-full p-4" />}
+          />
+          <ul className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line px-5 py-3">
+            {data.map((d) => (
+              <li key={d.subject} className="flex items-center gap-1.5 text-caption">
+                <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: colorOf(d.subject) }} aria-hidden="true" />
+                <span className="font-semibold">{d.subject}</span>
+                <span className="tabular text-muted">{fmt(d.hours)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <ChartCard
         id="stats-subjects"

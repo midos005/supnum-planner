@@ -9,6 +9,8 @@ import { LangButton } from '../components/Header.jsx'
 import ItemForm from '../components/ItemForm.jsx'
 import Icon from '../components/Icon.jsx'
 import Logo from '../components/Logo.jsx'
+import Lazy3D from '../three/Lazy3D.jsx'
+import LogoIllustration from '../three/LogoIllustration.jsx'
 import { Button, Card, Input } from '../ui/index.js'
 import { isDeadline } from '../lib/scheduler.js'
 import { formatHours, formatShortDate, formatTime, weekdayName } from '../lib/dates.js'
@@ -66,10 +68,12 @@ export default function Onboarding({ state, today, actions }) {
             }}
           >
             <div>
-              {/* Héros : logo (remplacé par la scène 3D dans la partie 2) */}
-              <div className="flex justify-center rounded-sheet bg-primary-soft/60 py-8">
-                <Logo size={112} />
-              </div>
+              {/* Héros : le logo en 3D (repli SVG sans WebGL ou avec « réduire les animations ») */}
+              <Lazy3D
+                scene="hero"
+                className="h-64 overflow-hidden rounded-sheet bg-primary-soft/50"
+                fallback={<LogoIllustration variant="hero" className="h-full w-full p-6" />}
+              />
               <h1 className="mt-5 text-display">{t('onb.welcome')}</h1>
               <p className="mt-3 text-body text-muted">{t('onb.intro')}</p>
             </div>
