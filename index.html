@@ -3,22 +3,61 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="SupNum Planner : ton planning de révisions généré automatiquement, Pomodoro et bien-être pendant les examens." />
-    <meta name="theme-color" content="#4f46e5" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)" />
+    <title>Q05 · Planning de révisions</title>
+    <meta name="description" content="Q05 planifie tes examens, devoirs et TP à l'heure près, te rappelle quand commencer et quand dormir, et te propose la bonne méthode d'apprentissage." />
+    <meta name="theme-color" content="#4F46E5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B1220" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <!-- Polices : Inter (latin) + Noto Naskh Arabic (arabe) -->
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Q05" />
+
+    <!-- Partage du lien (Open Graph / Twitter) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Q05" />
+    <meta property="og:title" content="Q05 · Ton planning de révisions, à l'heure près" />
+    <meta property="og:description" content="Examens, devoirs et TP planifiés automatiquement, rappels, méthodes d'apprentissage et bien-être. Français et arabe." />
+    <meta property="og:url" content="https://midos005.github.io/supnum-planner/" />
+    <meta property="og:image" content="https://midos005.github.io/supnum-planner/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Logo Q05 : une horloge dont l'aiguille verte forme la queue du Q" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Polices : Space Grotesk (titres), Inter (texte), Noto Sans Arabic (arabe) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <title>SupNum Planner</title>
-    <script type="module" crossorigin src="./assets/index-Do4EG1ll.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Doof-edc.css">
-  </head>
+
+    <!-- Écran de démarrage (< 1 s), retiré par src/main.jsx ; absent avec « réduire les animations » -->
+    <style>
+      #splash { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; gap: 14px; background: #f8fafc; transition: opacity 200ms ease-out; }
+      #splash.out { opacity: 0; pointer-events: none; }
+      #splash img { width: 72px; height: 72px; animation: q05-in 420ms cubic-bezier(.2,.8,.2,1) both; }
+      #splash span { font: 700 56px/1 'Space Grotesk', system-ui, sans-serif; color: #0f172a; letter-spacing: -0.03em; animation: q05-txt 420ms 120ms cubic-bezier(.2,.8,.2,1) both; }
+      #splash .dark { display: none; }
+      @keyframes q05-in { from { transform: scale(.6) rotate(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+      @keyframes q05-txt { from { transform: translateX(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
+      @media (prefers-color-scheme: dark) {
+        #splash { background: #0b1220; }
+        #splash span { color: #f1f5f9; }
+        #splash .light { display: none; }
+        #splash .dark { display: block; }
+      }
+      @media (prefers-reduced-motion: reduce) { #splash { display: none; } }
+    </style>
+    <script type="module" crossorigin src="./assets/index-BbnPMePr.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BKBjwxYq.css">
+  <link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js" defer></script></head>
   <body>
+    <div id="splash" aria-hidden="true">
+      <img class="light" src="./logo.svg" alt="" />
+      <img class="dark" src="./logo-dark.svg" alt="" />
+      <span>05</span>
+    </div>
     <div id="root"></div>
   </body>
 </html>
