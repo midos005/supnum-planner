@@ -17,8 +17,8 @@ import LogoIllustration from '../three/LogoIllustration.jsx'
 
 /** Couleurs résolues des tokens (Recharts dessine en SVG avec des attributs). */
 const PALETTE = {
-  light: { axis: '#475569', grid: '#E2E8F0', cursor: '#F1F5F9', tip: '#FFFFFF', tipFg: '#0F172A', planned: '#94A3B8', actual: '#0F766E', method: '#0F766E' },
-  dark: { axis: '#94A3B8', grid: '#334155', cursor: '#1E293B', tip: '#111827', tipFg: '#F1F5F9', planned: '#64748B', actual: '#2DD4BF', method: '#2DD4BF' },
+  light: { axis: '#475569', grid: '#E2E8F0', cursor: '#F1F5F9', tip: '#FFFFFF', tipFg: '#0F172A', planned: '#94A3B8', actual: '#4F46E5', method: '#10B981' },
+  dark: { axis: '#94A3B8', grid: '#334155', cursor: '#1E293B', tip: '#111827', tipFg: '#F1F5F9', planned: '#64748B', actual: '#818CF8', method: '#34D399' },
 }
 
 /** Carte de graphique avec titre, aide et équivalent texte. */

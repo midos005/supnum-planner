@@ -3,9 +3,11 @@
 @tailwind utilities;
 
 /*
- * Tokens de couleur (triplets RGB) : clair par défaut, sombre avec
- * prefers-color-scheme. Contrastes vérifiés AA (texte ≥ 4,5:1).
- * Primaire « sarcelle » #0F766E (blanc dessus : 5,4:1).
+ * Tokens de couleur (triplets RGB) repris du logo Q05 : clair par défaut,
+ * sombre avec prefers-color-scheme. Contrastes vérifiés AA (texte ≥ 4,5:1).
+ * Primaire indigo #4F46E5 (blanc dessus : 6,3:1) ; en sombre #818CF8 avec
+ * texte #1E1B4B (5,4:1). Le vert du logo (#10B981 / #34D399) sert au décor ;
+ * le vert « succès » des textes reste #047857 (5,5:1 sur blanc).
  */
 @layer base {
   :root {
@@ -15,10 +17,11 @@
     --line: 226 232 240;
     --fg: 15 23 42;
     --muted: 71 85 105;
-    --primary: 15 118 110;
+    --primary: 79 70 229;
     --on-primary: 255 255 255;
-    --primary-soft: 204 251 241;
-    --on-primary-soft: 17 94 89;
+    --primary-soft: 224 231 255;
+    --on-primary-soft: 55 48 163;
+    --brand-green: 16 185 129;
     --success: 4 120 87;
     --on-success: 255 255 255;
     --success-soft: 209 250 229;
@@ -33,7 +36,7 @@
     --on-danger-soft: 159 18 57;
     --info-soft: 224 242 254;
     --on-info-soft: 7 89 133;
-    --ring: 13 148 136;
+    --ring: 99 102 241;
     --lh-body: 1.5rem;
     --lh-small: 1.25rem;
     color-scheme: light;
@@ -46,10 +49,11 @@
       --line: 51 65 85;
       --fg: 241 245 249;
       --muted: 148 163 184;
-      --primary: 45 212 191;
-      --on-primary: 4 47 46;
-      --primary-soft: 19 78 74;
-      --on-primary-soft: 153 246 228;
+      --primary: 129 140 248;
+      --on-primary: 30 27 75;
+      --primary-soft: 49 46 129;
+      --on-primary-soft: 199 210 254;
+      --brand-green: 52 211 153;
       --success: 52 211 153;
       --on-success: 2 44 34;
       --success-soft: 6 78 59;
@@ -64,7 +68,7 @@
       --on-danger-soft: 254 205 211;
       --info-soft: 12 74 110;
       --on-info-soft: 186 230 253;
-      --ring: 45 212 191;
+      --ring: 129 140 248;
       color-scheme: dark;
     }
   }
@@ -94,6 +98,13 @@
   input[type='time'] {
     min-height: 2.75rem;
   }
+}
+
+/* Transition entre écrans (View Transitions API) : fondu court */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Animations désactivées si l'utilisateur préfère moins de mouvement */

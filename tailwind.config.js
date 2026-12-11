@@ -23,6 +23,8 @@ export default {
         danger: { DEFAULT: v('danger'), fg: v('on-danger'), soft: v('danger-soft'), 'soft-fg': v('on-danger-soft') },
         info: { soft: v('info-soft'), 'soft-fg': v('on-info-soft') },
         ring: v('ring'),
+        // Vert du logo : décoratif uniquement (contraste insuffisant pour du texte sur blanc)
+        'brand-green': v('brand-green'),
       },
       fontFamily: {
         sans: ['Inter', '"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
@@ -48,7 +50,7 @@ export default {
       boxShadow: {
         card: '0 1px 2px rgb(15 23 42 / 0.05)',
         float: '0 12px 32px -12px rgb(15 23 42 / 0.28)',
-        fab: '0 8px 20px -6px rgb(15 118 110 / 0.55)',
+        fab: '0 8px 20px -6px rgb(79 70 229 / 0.55)',
       },
       spacing: {
         'safe-b': 'env(safe-area-inset-bottom)',
@@ -62,6 +64,7 @@ export default {
         pop: { '0%': { transform: 'scale(0.85)' }, '60%': { transform: 'scale(1.08)' }, '100%': { transform: 'scale(1)' } },
         'sheet-up': { '0%': { transform: 'translateY(24px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } },
         shimmer: { '0%': { opacity: '0.55' }, '50%': { opacity: '1' }, '100%': { opacity: '0.55' } },
+        'spin-slow': { to: { transform: 'rotate(360deg)' } },
       },
       animation: {
         'fade-up': 'fade-up 200ms cubic-bezier(0.2,0.8,0.2,1) both',
@@ -69,6 +72,7 @@ export default {
         pop: 'pop 220ms cubic-bezier(0.2,0.8,0.2,1)',
         'sheet-up': 'sheet-up 250ms cubic-bezier(0.2,0.8,0.2,1) both',
         shimmer: 'shimmer 1.4s ease-in-out infinite',
+        'spin-slow': 'spin-slow 90s linear infinite',
       },
     },
   },

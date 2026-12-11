@@ -9,9 +9,10 @@
 Q05 is a mobile-first web app that turns a stressful exam period into a calm, realistic plan. You enter your exams (with chapters), assignments, lab reports and weekly class timetable. The app builds a **time-slotted schedule** that avoids your classes, keeps breaks and respects your bedtime. It suggests **how** to study each task, reminds you when to start, rest and sleep, and measures the time you actually spend. It works in **French and Arabic**, with a full right-to-left layout.
 
 <p align="center">
-  <img src="docs/screenshots/today.png" width="230" alt="Today view with the day timeline" />
-  <img src="docs/screenshots/focus.png" width="230" alt="Focus timer started on a task" />
-  <img src="docs/screenshots/today-ar.png" width="230" alt="Today view in Arabic (RTL)" />
+  <img src="docs/screenshots/q05/onboarding-1-fr-light.png" width="200" alt="Welcome screen with the 3D Q05 clock" />
+  <img src="docs/screenshots/q05/today-fr-light.png" width="200" alt="Today view with the day timeline" />
+  <img src="docs/screenshots/q05/stats-fr-dark.png" width="200" alt="Statistics with the 3D study towers (dark mode)" />
+  <img src="docs/screenshots/q05/today-ar-dark.png" width="200" alt="Today view in Arabic (RTL, dark mode)" />
 </p>
 
 ## The problem
@@ -132,15 +133,23 @@ scripts/test-scheduler.mjs  # test suite
 
 ## Screenshots
 
-| Onboarding | Today | Planning (week) | Add (sheet) |
+| Welcome (3D) | Today | Planning (week) | Statistics (3D) |
 |---|---|---|---|
-| ![](docs/screenshots/onboarding.png) | ![](docs/screenshots/today.png) | ![](docs/screenshots/planning.png) | ![](docs/screenshots/add.png) |
+| ![](docs/screenshots/q05/onboarding-1-fr-light.png) | ![](docs/screenshots/q05/today-fr-light.png) | ![](docs/screenshots/q05/planning-fr-light.png) | ![](docs/screenshots/q05/stats-fr-light.png) |
 
-| Focus | Study methods | Settings & reminders | Today (dark) | Arabic (RTL) |
+| Welcome, dark (AR) | Today, dark (AR) | Focus | Day complete | Reduced motion (SVG fallback) |
 |---|---|---|---|---|
-| ![](docs/screenshots/focus.png) | ![](docs/screenshots/methods.png) | ![](docs/screenshots/reminders.png) | ![](docs/screenshots/today-dark.png) | ![](docs/screenshots/today-ar.png) |
+| ![](docs/screenshots/q05/onboarding-1-ar-dark.png) | ![](docs/screenshots/q05/today-ar-dark.png) | ![](docs/screenshots/q05/focus-fr-dark.png) | ![](docs/screenshots/q05/celebration-fr-light.png) | ![](docs/screenshots/q05-static/onboarding-1-fr-dark.png) |
 
-Every view in light/dark mode and in French/Arabic: [`docs/screenshots/after/`](docs/screenshots/after) (the earlier UI is in [`before/`](docs/screenshots/before)). To regenerate them, run `node scripts/screenshots.mjs docs/screenshots/after` while `npm run dev` is running (uses `playwright-core` with a local Chromium-based browser).
+Every view in light/dark mode and in French/Arabic: [`docs/screenshots/q05/`](docs/screenshots/q05) (3D scenes running) and [`docs/screenshots/q05-static/`](docs/screenshots/q05-static) (with *reduce motion*, static SVG fallbacks). Earlier UIs: [`after/`](docs/screenshots/after), [`before/`](docs/screenshots/before). To regenerate them, run `node scripts/screenshots.mjs docs/screenshots/q05 http://localhost:5173/ --motion` while `npm run dev` is running (uses `playwright-core` with a local Chromium-based browser; `--motion` turns on animations and software WebGL).
+
+## 3D and performance
+
+Three.js (via `@react-three/fiber` and `@react-three/drei`) is used in exactly three decorative places: the welcome screen, the end-of-day celebration and the statistics towers. It is never loaded on the work screens (Today, Planning, forms, Focus).
+
+- Loaded lazily in a separate chunk: the first screen ships **101.5 kB** of gzipped JS (99.5 kB before Q05); the 3D chunk (221.5 kB gzipped) is only fetched when a 3D scene comes into view.
+- Static SVG fallback when WebGL is missing or *reduce motion* is on; `aria-hidden`, and every number shown in 3D is also shown as text.
+- `dpr` capped at 1.5, `frameloop="demand"` when idle, rendering paused off-screen or when the tab is hidden, no real-time shadows.
 
 ## License
 

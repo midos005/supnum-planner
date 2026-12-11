@@ -3,20 +3,29 @@
  * Utilise playwright-core avec le navigateur Chromium déjà installé sur la machine
  * (aucun téléchargement de navigateur).
  *
- *   node scripts/screenshots.mjs <dossier> [url] [chemin-du-navigateur]
+ *   node scripts/screenshots.mjs <dossier> [url] [chemin-du-navigateur] [--motion]
  *   ex. node scripts/screenshots.mjs docs/screenshots/after http://localhost:5173/
+ * --motion : animations et scènes 3D actives (WebGL logiciel SwiftShader) ;
+ *            sans l'option, « réduire les animations » (replis SVG, captures stables).
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright-core'
 
-const OUT = process.argv[2] || 'docs/screenshots/after'
-const URL = process.argv[3] || 'http://localhost:5173/'
-const EXE = process.argv[4] || process.env.CHROME_PATH || '/usr/bin/brave-browser'
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'))
+const MOTION = process.argv.includes('--motion')
+const OUT = args[0] || 'docs/screenshots/after'
+const URL = args[1] || 'http://localhost:5173/'
+const EXE = args[2] || process.env.CHROME_PATH || '/usr/bin/brave-browser'
 const KEY = 'supnum-planner:v2'
 
 fs.mkdirSync(OUT, { recursive: true })
-const browser = await chromium.launch({ executablePath: EXE, headless: true })
+const browser = await chromium.launch({
+  executablePath: EXE,
+  headless: true,
+  args: MOTION ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
+})
+const WAIT_3D = MOTION ? 2200 : 400
 const errors = []
 
 async function newPage(colorScheme) {
@@ -26,7 +35,7 @@ async function newPage(colorScheme) {
     isMobile: true,
     hasTouch: true,
     colorScheme,
-    reducedMotion: 'reduce', // captures stables (pas d'animation en cours)
+    reducedMotion: MOTION ? 'no-preference' : 'reduce', // sans --motion : captures stables, replis SVG
   })
   const page = await ctx.newPage()
   page.on('pageerror', (e) => errors.push(`${colorScheme}: ${e.message}`))
@@ -77,7 +86,7 @@ for (const scheme of ['light', 'dark']) {
     // Onboarding (étapes 1 et 2)
     await page.evaluate(([k, l]) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify({ lang: l })) }, [KEY, lang])
     await page.reload()
-    await page.waitForTimeout(400)
+    await page.waitForTimeout(WAIT_3D)
     await shoot(page, `onboarding-1-${tag}`)
     await page.locator('#onb-name').fill('Aminetou')
     await page.locator('#onb-name').press('Enter')
@@ -101,8 +110,20 @@ for (const scheme of ['light', 'dark']) {
     const more = async (i) => { await nav(page, 4); await page.waitForTimeout(300); await page.locator('main ul button').nth(i).click(); await page.waitForTimeout(500) }
     await nav(page, 4); await page.waitForTimeout(300); await shoot(page, `more-${tag}`)
     await more(0); await shoot(page, `deadlines-${tag}`)
-    await more(1); await page.waitForTimeout(1200); await shoot(page, `stats-${tag}`)
+    await more(1); await page.waitForTimeout(WAIT_3D); await shoot(page, `stats-${tag}`)
     await more(2); await shoot(page, `settings-${tag}`)
+    // Fin de journée : cocher les tâches restantes → célébration
+    await nav(page, 0); await page.waitForTimeout(400)
+    const overlay = page.locator('div.fixed.inset-0.z-\\[55\\]')
+    for (let i = 0; i < 6 && !(await overlay.count()); i++) {
+      const box = page.locator('main input[type=checkbox]:not(:checked)').first()
+      if (!(await box.count())) break
+      await box.evaluate((el) => el.click()); await page.waitForTimeout(150)
+    }
+    if (process.env.DEBUG) console.log('surcouche avant attente :', await overlay.count())
+    await page.waitForTimeout(MOTION ? 1000 : 300)
+    if (process.env.DEBUG) console.log('surcouche avant capture :', await overlay.count())
+    await page.screenshot({ path: path.join(OUT, `celebration-${tag}.png`) })
     await ctx.close()
     console.log(`✓ ${tag}`)
   }

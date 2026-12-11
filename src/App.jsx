@@ -11,6 +11,8 @@ import BottomNav from './components/BottomNav.jsx'
 import AddSheet from './components/AddSheet.jsx'
 import MoreView from './views/MoreView.jsx'
 import Celebration from './three/Celebration.jsx'
+import BackgroundMotif from './components/BackgroundMotif.jsx'
+import { flushSync } from 'react-dom'
 import Onboarding from './views/Onboarding.jsx'
 import TodayView from './views/TodayView.jsx'
 import PlanningView from './views/PlanningView.jsx'
@@ -247,9 +249,12 @@ export default function App() {
   const dark = usePrefersDark()
   const colorOf = useCallback((subject) => subjectColor(subjects, subject, dark), [subjects, dark])
 
-  // Changement d'onglet : remonter en haut et placer le focus sur le contenu (clavier / lecteur d'écran).
+  // Changement d'onglet : transition douce (View Transitions si disponible, sauf « réduire
+  // les animations »), retour en haut et focus sur le contenu (clavier / lecteur d'écran).
   const goTo = (v) => {
-    setView(v)
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (document.startViewTransition && !reduce) document.startViewTransition(() => flushSync(() => setView(v)))
+    else setView(v)
     window.scrollTo({ top: 0 })
     requestAnimationFrame(() => mainRef.current?.focus({ preventScroll: true }))
   }
@@ -281,6 +286,7 @@ export default function App() {
 
   return (
     <I18nProvider lang={state.lang}>
+      <BackgroundMotif />
       {!state.onboarded ? (
         <Onboarding state={state} today={today} actions={actions} />
       ) : (
