@@ -10,12 +10,12 @@ import BottomNav from './components/BottomNav.jsx'
 import Onboarding from './views/Onboarding.jsx'
 import TodayView from './views/TodayView.jsx'
 import PlanningView from './views/PlanningView.jsx'
-import ExamsView from './views/ExamsView.jsx'
+import DeadlinesView from './views/DeadlinesView.jsx'
 import FocusView from './views/FocusView.jsx'
 import SettingsView from './views/SettingsView.jsx'
 import { clearState, initialState, loadState, saveState } from './lib/storage.js'
-import { replan, sortExams } from './lib/scheduler.js'
-import { buildSampleExams } from './lib/sampleData.js'
+import { isDeadline, PLAN_VERSION, replan, sortItems } from './lib/scheduler.js'
+import { buildSampleItems } from './lib/sampleData.js'
 import { subjectColor } from './lib/colors.js'
 import { usePomodoro } from './hooks/usePomodoro.js'
 import { useToday } from './hooks/useToday.js'
@@ -29,6 +29,14 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const today = useToday()
   const mainRef = useRef(null)
+
+  // Au démarrage : (re)générer le planning s'il manque ou date d'une ancienne version
+  // (ex. utilisateur v1 migré). Les tâches cochées sont conservées par replan().
+  useEffect(() => {
+    setState((s) =>
+      s.items.some(isDeadline) && s.plan?.planVersion !== PLAN_VERSION ? { ...s, plan: replan(s, today) } : s,
+    )
+  }, [today])
 
   // Sauvegarde automatique à chaque changement.
   useEffect(() => saveState(state), [state])
@@ -45,7 +53,7 @@ export default function App() {
     (fn) =>
       setState((s) => {
         const next = fn(s)
-        return { ...next, plan: next.exams.length ? replan(next, today) : null }
+        return { ...next, plan: next.items.some(isDeadline) ? replan(next, today) : null }
       }),
     [today],
   )
@@ -74,21 +82,21 @@ export default function App() {
       setLang: (lang) => setState((s) => ({ ...s, lang })),
       setName: (name) => setState((s) => ({ ...s, name })),
       setMaxHours: (maxHours) => updateAndReplan((s) => ({ ...s, settings: { ...s.settings, maxHours } })),
-      addExam: (exam) => updateAndReplan((s) => ({ ...s, exams: [...s.exams, exam] })),
-      updateExam: (exam) => updateAndReplan((s) => ({ ...s, exams: s.exams.map((e) => (e.id === exam.id ? exam : e)) })),
-      deleteExam: (id) =>
+      addItem: (item) => updateAndReplan((s) => ({ ...s, items: [...s.items, item] })),
+      updateItem: (item) => updateAndReplan((s) => ({ ...s, items: s.items.map((e) => (e.id === item.id ? item : e)) })),
+      deleteItem: (id) =>
         updateAndReplan((s) => ({
           ...s,
-          exams: s.exams.filter((e) => e.id !== id),
+          items: s.items.filter((e) => e.id !== id),
           // On retire aussi ses tâches cochées (et donc ses statistiques).
-          completed: Object.fromEntries(Object.entries(s.completed).filter(([, c]) => c.task.examId !== id)),
+          completed: Object.fromEntries(Object.entries(s.completed).filter(([, c]) => c.task.itemId !== id)),
         })),
       finishOnboarding: () => {
         updateAndReplan((s) => ({ ...s, onboarded: true }))
         setView('today')
       },
       loadSample: () => {
-        updateAndReplan((s) => ({ ...s, onboarded: true, exams: buildSampleExams(today), completed: {} }))
+        updateAndReplan((s) => ({ ...s, onboarded: true, items: buildSampleItems(today), completed: {} }))
         setView('today')
       },
       replanNow: () => {
@@ -112,8 +120,11 @@ export default function App() {
     [today, updateAndReplan, state.lang],
   )
 
-  // Couleur stable par matière (ordre chronologique des examens).
-  const subjects = useMemo(() => [...new Set(sortExams(state.exams).map((e) => e.subject))], [state.exams])
+  // Couleur stable par matière (échéances par date, puis cours).
+  const subjects = useMemo(
+    () => [...new Set([...sortItems(state.items.filter(isDeadline)), ...state.items.filter((i) => i.type === 'class')].map((e) => e.subject))],
+    [state.items],
+  )
   const colorOf = useCallback((subject) => subjectColor(subjects, subject), [subjects])
 
   // Changement d'onglet : remonter en haut et placer le focus sur le contenu (clavier / lecteur d'écran).
@@ -143,7 +154,7 @@ export default function App() {
             <div key={view} className="animate-fade-up">
               {view === 'today' && <TodayView {...props} />}
               {view === 'planning' && <PlanningView {...props} />}
-              {view === 'exams' && <ExamsView {...props} />}
+              {view === 'exams' && <DeadlinesView {...props} />}
               {view === 'focus' && <FocusView pomodoro={pomodoro} sessionsToday={state.pomodoro[today] || 0} />}
               {view === 'stats' && (
                 <Suspense fallback={<div className="card h-64 animate-pulse" />}>

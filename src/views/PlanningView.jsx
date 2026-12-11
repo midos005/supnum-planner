@@ -9,7 +9,7 @@ import { formatHours, formatShortDate, formatTime } from '../lib/dates.js'
 export default function PlanningView({ state, today, colorOf, actions }) {
   const { t, lang } = useI18n()
   const days = state.plan?.days || []
-  const examById = Object.fromEntries(state.exams.map((e) => [e.id, e]))
+  const examById = Object.fromEntries(state.items.map((e) => [e.id, e]))
 
   return (
     <div className="space-y-5">
@@ -22,7 +22,7 @@ export default function PlanningView({ state, today, colorOf, actions }) {
             </p>
           )}
         </div>
-        {state.exams.length > 0 && (
+        {state.items.length > 0 && (
           <button type="button" className="btn-soft shrink-0" onClick={actions.replanNow}>
             <Icon name="refresh" />
             {t('planning.regenerate')}
@@ -61,6 +61,13 @@ export default function PlanningView({ state, today, colorOf, actions }) {
               {day.examIds.map((id) => (
                 <p key={id} className="mx-3 mt-2 rounded-2xl bg-rose-600 px-3 py-2 text-sm font-bold text-white dark:bg-rose-500">
                   📝 {t('planning.exam', { subject: examById[id]?.subject, time: formatTime(examById[id]?.time) })}
+                </p>
+              ))}
+
+              {/* Bandeau rendu de devoir / TP */}
+              {(day.dueIds || []).map((id) => (
+                <p key={id} className="mx-3 mt-2 rounded-2xl bg-amber-100 px-3 py-2 text-sm font-bold text-amber-950 dark:bg-amber-500/25 dark:text-amber-50">
+                  📄 {t('planning.due', { title: examById[id]?.title, time: formatTime(examById[id]?.time) })}
                 </p>
               ))}
 

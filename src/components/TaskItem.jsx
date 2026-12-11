@@ -8,8 +8,15 @@ import Icon from './Icon.jsx'
 export default function TaskItem({ task, done, color, onToggle }) {
   const { t, lang } = useI18n()
   const isReview = task.kind === 'review'
+  const isFinal = task.kind === 'final'
   const title = isReview ? t('task.review') : task.title
-  const meta = [task.subject, task.part ? t('task.part', { part: task.part, parts: task.parts }) : null, formatHours(task.hours, lang)]
+  const meta = [
+    task.subject,
+    isFinal ? t('task.final') : null,
+    task.session && task.sessions > 1 ? t('task.session', { n: task.session, total: task.sessions }) : null,
+    task.part ? t('task.part', { part: task.part, parts: task.parts }) : null,
+    formatHours(task.hours, lang),
+  ]
     .filter(Boolean)
     .join(' · ')
 
@@ -34,6 +41,7 @@ export default function TaskItem({ task, done, color, onToggle }) {
         <span className="min-w-0 flex-1">
           <span className={`block font-semibold ${done ? 'text-slate-500 line-through dark:text-slate-400' : ''}`}>
             {isReview && <span aria-hidden="true">🔁 </span>}
+            {isFinal && <span aria-hidden="true">✍️ </span>}
             {title}
           </span>
           <span className="muted block truncate text-sm">{meta}</span>

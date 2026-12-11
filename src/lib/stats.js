@@ -27,11 +27,11 @@ export function studiedToday(state, today) {
   return Math.max(tasks, focus)
 }
 
-/** Progression globale (heures faites / heures totales) pour les examens à venir. */
+/** Progression globale (heures faites / heures totales) pour les échéances à venir. */
 export function globalProgress(state, today) {
-  const upcomingIds = new Set(state.exams.filter((e) => e.date >= today).map((e) => e.id))
+  const upcomingIds = new Set(state.items.filter((e) => e.date && e.date >= today).map((e) => e.id))
   let done = 0
-  for (const { task } of Object.values(state.completed)) if (upcomingIds.has(task.examId)) done += task.hours
+  for (const { task } of Object.values(state.completed)) if (upcomingIds.has(task.itemId)) done += task.hours
   let todo = 0
   for (const day of state.plan?.days || [])
     for (const t of day.tasks) if (!state.completed[t.id]) todo += t.hours

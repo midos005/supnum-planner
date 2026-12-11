@@ -4,9 +4,11 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import { LangButton } from '../components/Header.jsx'
-import ExamForm from '../components/ExamForm.jsx'
+import ItemForm from '../components/ItemForm.jsx'
+import { translations } from '../i18n/translations.js'
+import { isDeadline } from '../lib/scheduler.js'
 import Icon from '../components/Icon.jsx'
-import { formatShortDate, formatTime } from '../lib/dates.js'
+import { formatShortDate, formatTime, weekdayName } from '../lib/dates.js'
 
 export default function Onboarding({ state, today, actions }) {
   const { t, lang } = useI18n()
@@ -63,18 +65,25 @@ export default function Onboarding({ state, today, actions }) {
             <p className="muted mt-2">{t('onb.examsIntro')}</p>
           </div>
 
-          {/* Examens déjà ajoutés */}
-          {state.exams.length > 0 ? (
+          {/* Éléments déjà ajoutés */}
+          {state.items.length > 0 ? (
             <ul className="space-y-2">
-              {state.exams.map((e) => (
+              {state.items.map((e) => (
                 <li key={e.id} className="card flex items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
-                    <p className="truncate font-bold">{e.subject}</p>
+                    <p className="truncate font-bold">
+                      <span aria-hidden="true">{translations[lang].items.icons[e.type]} </span>
+                      {e.type === 'assignment' || e.type === 'lab' ? e.title : e.subject}
+                    </p>
                     <p className="muted text-sm">
-                      {formatShortDate(e.date, lang)} · {formatTime(e.time)} · {t('exams.chapters', { n: e.chapters.length })}
+                      {t(`items.types.${e.type}`)} ·{' '}
+                      {e.type === 'class'
+                        ? `${weekdayName(e.weekday, lang)} ${formatTime(e.start)}–${formatTime(e.end)}`
+                        : `${formatShortDate(e.date, lang)} · ${formatTime(e.time)}`}
+                      {e.type === 'exam' && ` · ${t('exams.chapters', { n: e.chapters.length })}`}
                     </p>
                   </div>
-                  <button type="button" className="btn-ghost w-11 px-0" onClick={() => actions.deleteExam(e.id)} aria-label={`${t('exams.delete')} ${e.subject}`}>
+                  <button type="button" className="btn-ghost w-11 px-0" onClick={() => actions.deleteItem(e.id)} aria-label={`${t('exams.delete')} ${e.subject}`}>
                     <Icon name="trash" />
                   </button>
                 </li>
@@ -84,9 +93,9 @@ export default function Onboarding({ state, today, actions }) {
             <p className="muted text-sm">{t('onb.noExams')}</p>
           )}
 
-          <ExamForm key={state.exams.length} today={today} onSubmit={actions.addExam} />
+          <ItemForm key={state.items.length} today={today} onSubmit={actions.addItem} />
 
-          <button type="button" className="btn-primary w-full py-3 text-base" disabled={state.exams.length === 0} onClick={actions.finishOnboarding}>
+          <button type="button" className="btn-primary w-full py-3 text-base" disabled={!state.items.some(isDeadline)} onClick={actions.finishOnboarding}>
             <Icon name="sparkles" />
             {t('onb.generate')}
           </button>

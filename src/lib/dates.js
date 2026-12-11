@@ -111,3 +111,11 @@ export function formatHours(hours, lang) {
   if (h === 0) return `${m} min`
   return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
 }
+
+/** Nom du jour de semaine n (0 = dimanche … 6 = samedi). */
+export function weekdayName(n, lang, style = 'long') {
+  // 2026-01-04 est un dimanche
+  return capFirst(
+    new Intl.DateTimeFormat(intlLocale(lang), { weekday: style, timeZone: 'UTC' }).format(asDate(addDays('2026-01-04', n))),
+  )
+}

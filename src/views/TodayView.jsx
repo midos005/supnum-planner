@@ -11,7 +11,7 @@ import WellbeingCard from '../components/WellbeingCard.jsx'
 import Icon from '../components/Icon.jsx'
 import { formatHours, formatLongDate, formatTime } from '../lib/dates.js'
 import { globalProgress, lateTasks, studiedToday, tasksForDate } from '../lib/stats.js'
-import { sortExams } from '../lib/scheduler.js'
+import { isDeadline, sortItems } from '../lib/scheduler.js'
 
 /** Message d'encouragement selon la progression du jour. */
 function encouragement(lang, ratio, hasTasks, name, seed) {
@@ -27,8 +27,9 @@ export default function TodayView({ state, today, colorOf, actions }) {
   const dayRatio = tasks.length ? done / tasks.length : 0
   const global = globalProgress(state, today)
   const late = lateTasks(state, today)
-  const upcoming = sortExams(state.exams).filter((e) => e.date >= today)
-  const examsToday = upcoming.filter((e) => e.date === today)
+  const upcoming = sortItems(state.items.filter(isDeadline)).filter((e) => e.date >= today)
+  const examsToday = upcoming.filter((e) => e.date === today && e.type === 'exam')
+  const dueToday = upcoming.filter((e) => e.date === today && e.type !== 'exam')
   const unplannedHours = (state.plan?.unplanned || []).reduce((s, u) => s + u.hours, 0)
 
   return (
@@ -46,6 +47,13 @@ export default function TodayView({ state, today, colorOf, actions }) {
       {examsToday.map((e) => (
         <div key={e.id} role="status" className="rounded-3xl bg-rose-600 p-4 font-semibold text-white shadow-sm dark:bg-rose-500/90">
           {t('today.examToday', { subject: e.subject, time: formatTime(e.time) })}
+        </div>
+      ))}
+
+      {/* Devoir / TP à rendre aujourd'hui */}
+      {dueToday.map((e) => (
+        <div key={e.id} role="status" className="rounded-3xl bg-amber-100 p-4 font-semibold text-amber-950 ring-1 ring-amber-300 dark:bg-amber-500/20 dark:text-amber-50 dark:ring-amber-400/40">
+          📄 {t('today.dueToday', { title: e.title, time: formatTime(e.time) })}
         </div>
       ))}
 
