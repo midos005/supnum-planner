@@ -15,6 +15,8 @@ import { buildICS, fold, escapeText, trigger, stamp } from '../src/lib/ics.js'
 import { makeTPure } from './i18n-node.mjs'
 import { suggestMethod, methodOf, methodKey } from '../src/lib/methods.js'
 import { syncRecalls, answerQuestion, questionQueue, RECALL_OFFSETS } from '../src/lib/recall.js'
+import { nextPhase, phaseSeconds } from '../src/lib/pomodoro.js'
+import { plannedVsActual, hoursByMethod, actualMinutes, studiedToday } from '../src/lib/stats.js'
 
 let passed = 0
 let section = ''
@@ -337,6 +339,49 @@ test('file : questions dues d’abord, les plus faibles en premier', () => {
   ]
   assert.deepEqual(questionQueue(qs, '2026-12-11').map((q) => q.id), ['c', 'b', 'a'])
 })
+
+group('Focus : Pomodoro et temps réel')
+test('pause longue toutes les 4 sessions, sinon pause courte', () => {
+  const seq = []
+  let mode = 'work'
+  let done = 0
+  for (let k = 0; k < 10; k++) {
+    if (mode === 'work') done++
+    const next = nextPhase(mode, done, 4)
+    if (mode === 'long') done = 0
+    seq.push(next)
+    mode = next
+  }
+  assert.deepEqual(seq, ['short', 'work', 'short', 'work', 'short', 'work', 'long', 'work', 'short', 'work'])
+})
+test('durées réglables', () => {
+  assert.equal(phaseSeconds('work', { work: 50, short: 10, long: 20, every: 3 }), 3000)
+  assert.equal(phaseSeconds('long', { work: 50, short: 10, long: 20, every: 3 }), 1200)
+})
+{
+  const task = { id: 't1', itemId: 'e', pieceId: 'c0', kind: 'chapter', subject: 'Python', hours: 2, date: '2026-12-11' }
+  const task2 = { id: 't2', itemId: 'e', pieceId: 'c1', kind: 'chapter', subject: 'Python', hours: 1, date: '2026-12-11' }
+  const st = {
+    settings: settings(), pomodoro: {}, methodOverrides: { 'e:c1': 'feynman' },
+    completed: { t1: { task, doneOn: '2026-12-11' }, t2: { task: task2, doneOn: '2026-12-11' } },
+    focusLog: [
+      { date: '2026-12-11', taskId: 't1', subject: 'Python', method: 'practice', minutes: 100 },
+      { date: '2026-12-11', taskId: 't1', subject: 'Python', method: 'practice', minutes: 50 },
+    ],
+  }
+  test('temps réel par tâche et prévu vs réel (seulement les tâches suivies)', () => {
+    assert.equal(actualMinutes(st.focusLog, 't1'), 150)
+    assert.deepEqual(plannedVsActual(st), [{ subject: 'Python', planned: 2, actual: 2.5 }])
+  })
+  test('répartition par méthode (choix de l’étudiant pris en compte)', () => {
+    const rows = hoursByMethod(st, (x) => methodOf(x, st.methodOverrides))
+    assert.deepEqual(rows, [{ method: 'practice', hours: 2 }, { method: 'feynman', hours: 1 }])
+  })
+  test('temps étudié aujourd’hui = max(tâches cochées, minuteur)', () => {
+    assert.equal(studiedToday(st, '2026-12-11'), 3)
+    assert.equal(studiedToday({ ...st, focusLog: [{ date: '2026-12-11', minutes: 240 }] }, '2026-12-11'), 4)
+  })
+}
 
 group('Cas limites')
 test('trop peu de temps → non planifié signalé, jamais plus que le max', () => {

@@ -91,6 +91,36 @@ export default function SettingsView({ state, today, actions }) {
         </div>
       </section>
 
+      {/* Minuteur Pomodoro : durées réglables */}
+      <section className="card space-y-3" aria-labelledby="set-timer">
+        <h2 id="set-timer" className="section-title">{t('set.timer')}</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            ['work', 5, 90],
+            ['short', 1, 30],
+            ['long', 5, 60],
+            ['every', 2, 8],
+          ].map(([k, min, max]) => (
+            <div key={k}>
+              <label htmlFor={`set-pomo-${k}`} className="label">{t(`set.${k}`)}</label>
+              <input
+                id={`set-pomo-${k}`}
+                type="number"
+                inputMode="numeric"
+                min={min}
+                max={max}
+                className="input"
+                value={st.pomodoro[k]}
+                onChange={(e) => {
+                  const v = Math.round(Number(e.target.value))
+                  if (v >= min && v <= max) actions.setPomodoro({ [k]: v })
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Disponibilités : horaires et maximum par jour de semaine */}
       <section className="card space-y-4" aria-labelledby="set-availability">
         <div>

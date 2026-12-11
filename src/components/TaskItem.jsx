@@ -91,6 +91,17 @@ export default function TaskItem({ task, done, color, onToggle, state, actions }
           {method === suggestion.primary && suggestion.secondary && (
             <span className="muted text-xs">{t('methods.plus', { name: list[suggestion.secondary].name })}</span>
           )}
+          {!done && actions.startFocus && (
+            <button
+              type="button"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+              onClick={() => actions.startFocus(task)}
+              aria-label={t('task.startLabel', { title })}
+            >
+              <Icon name="play" className="h-4 w-4" />
+              {t('task.start')}
+            </button>
+          )}
           {groups.length > 0 && (
             <button
               type="button"

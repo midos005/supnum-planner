@@ -23,6 +23,7 @@ import { useReminders } from './hooks/useReminders.js'
 import { showNotification } from './lib/notify.js'
 import { nowMinutes } from './lib/time.js'
 import { syncRecalls } from './lib/recall.js'
+import { methodOf } from './lib/methods.js'
 
 // La vue Stats (Recharts, ~350 ko) n'est chargée qu'à la première ouverture.
 const StatsView = lazy(() => import('./views/StatsView.jsx'))
@@ -77,18 +78,36 @@ export default function App() {
     if (document.visibilityState !== 'visible') showNotification(title, { body, tag, lang: state.lang })
   }
 
+  // Tâche suivie dans Focus (lancée avec « Commencer »)
+  const [focusTask, setFocusTask] = useState(null)
+  const focusRef = useRef(null)
+  focusRef.current = focusTask
+
   // Étude continue : minutes de travail Pomodoro enchaînées sans vraie pause (≥ 15 min).
   const continuous = useRef({ minutes: 0, lastEnd: 0 })
 
   // Pomodoro : +1 session aujourd'hui à la fin de chaque période de travail.
   const pomodoro = usePomodoro({
+    durations: state.settings.pomodoro,
+    // Temps réellement passé sur la tâche suivie (chaque tranche de travail écoulée)
+    onWorkSegment: (sec) => {
+      const task = focusRef.current
+      if (!task) return
+      setState((s) => ({
+        ...s,
+        focusLog: [
+          ...(s.focusLog || []),
+          { date: today, taskId: task.id, itemId: task.itemId, subject: task.subject, method: methodOf(task, s.methodOverrides), minutes: Math.round((sec / 60) * 10) / 10 },
+        ],
+      }))
+    },
     onWorkComplete: () => {
       setState((s) => ({ ...s, pomodoro: { ...s.pomodoro, [today]: (s.pomodoro[today] || 0) + 1 } }))
       if (reminders.pomodoroEnd) notifyIfHidden(t('remind.pomoWorkTitle'), t('remind.pomoWorkBody'), 'pomodoro')
       // Pause conseillée après 90 min d'étude continue
       const now = Date.now()
       const c = continuous.current
-      const workMin = 25
+      const workMin = state.settings.pomodoro.work
       if (c.lastEnd && now - c.lastEnd - workMin * 60000 > 15 * 60000) c.minutes = 0
       c.minutes += workMin
       c.lastEnd = now
@@ -123,6 +142,8 @@ export default function App() {
       setLang: (lang) => setState((s) => ({ ...s, lang })),
       setName: (name) => setState((s) => ({ ...s, name })),
       setMaxHours: (maxHours) => updateAndReplan((s) => ({ ...s, settings: { ...s.settings, maxHours } })),
+      // Réglages du minuteur : pas de replanification nécessaire
+      setPomodoro: (patch) => setState((s) => ({ ...s, settings: { ...s.settings, pomodoro: { ...s.settings.pomodoro, ...patch } } })),
       setSettings: (patch) => updateAndReplan((s) => ({ ...s, settings: { ...s.settings, ...patch } })),
       addItem: (item) => updateAndReplan((s) => ({ ...s, items: [...s.items, item] })),
       updateItem: (item) => updateAndReplan((s) => ({ ...s, items: s.items.map((e) => (e.id === item.id ? item : e)) })),
@@ -145,15 +166,22 @@ export default function App() {
         updateAndReplan((s) => s)
         setNotice(translations[state.lang].today.replanDone)
       },
-      toggleTask: (task) =>
-        setState((s) => {
-          const completed = { ...s.completed }
-          if (completed[task.id]) delete completed[task.id]
-          else completed[task.id] = { task, doneOn: today }
-          const next = { ...s, completed }
-          // Chapitre terminé → rappels J+1, J+3, J+7 (ou retirés si on décoche)
-          return task.kind === 'chapter' ? { ...next, plan: syncRecalls(s.plan, next, today, nowMinutes()) } : next
-        }),
+      // Focus : ouvrir le minuteur sur une tâche
+      startFocus: (task) => {
+        if (focusRef.current?.id !== task.id) pomodoro.restartWork()
+        setFocusTask(task)
+        setView('focus')
+        window.scrollTo({ top: 0 })
+      },
+      clearFocus: () => {
+        pomodoro.flush()
+        setFocusTask(null)
+      },
+      completeFocusTask: () => {
+        const task = focusRef.current
+        if (task) setState((s) => (s.completed[task.id] ? s : toggleIn(s, task)))
+      },
+      toggleTask: (task) => setState((s) => toggleIn(s, task)),
       reset: () => {
         clearState()
         setState((s) => ({ ...initialState(), lang: s.lang }))
@@ -171,7 +199,8 @@ export default function App() {
         }),
       setQuestions: (key, list) => setState((s) => ({ ...s, questions: { ...s.questions, [key]: list } })),
     }),
-    [today, updateAndReplan, state.lang],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [today, updateAndReplan, state.lang, pomodoro.restartWork, pomodoro.flush],
   )
 
   // Couleur stable par matière (échéances par date, puis cours).
@@ -189,6 +218,15 @@ export default function App() {
   }
 
   const props = { state, today, colorOf, actions }
+
+  /** Coche / décoche une tâche (et synchronise les rappels de répétition espacée). */
+  function toggleIn(s, task) {
+    const completed = { ...s.completed }
+    if (completed[task.id]) delete completed[task.id]
+    else completed[task.id] = { task, doneOn: today }
+    const next = { ...s, completed }
+    return task.kind === 'chapter' ? { ...next, plan: syncRecalls(s.plan, next, today, nowMinutes()) } : next
+  }
 
   return (
     <I18nProvider lang={state.lang}>
@@ -209,7 +247,9 @@ export default function App() {
               {view === 'today' && <TodayView {...props} />}
               {view === 'planning' && <PlanningView {...props} />}
               {view === 'exams' && <DeadlinesView {...props} />}
-              {view === 'focus' && <FocusView pomodoro={pomodoro} sessionsToday={state.pomodoro[today] || 0} />}
+              {view === 'focus' && (
+                <FocusView pomodoro={pomodoro} sessionsToday={state.pomodoro[today] || 0} focusTask={focusTask} state={state} actions={actions} />
+              )}
               {view === 'stats' && (
                 <Suspense fallback={<div className="card h-64 animate-pulse" />}>
                   <StatsView {...props} />

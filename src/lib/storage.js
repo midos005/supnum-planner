@@ -35,6 +35,8 @@ export function defaultSettings() {
       dueEve: true,
       sound: true,
     },
+    // Minuteur (étape 5) : minutes de travail, pause courte, pause longue toutes les N sessions
+    pomodoro: { work: 25, short: 5, long: 15, every: 4 },
   }
 }
 
@@ -58,6 +60,9 @@ export function initialState() {
     methodOverrides: {},
     // Questions d'auto-questionnement : { 'itemId:chapterId': [{ id, text, level, due }] }
     questions: {},
+    // Temps réellement passé (minuteur lancé sur une tâche) :
+    // [{ date, taskId, itemId, subject, method, minutes }]
+    focusLog: [],
   }
 }
 
@@ -118,6 +123,7 @@ export function normalize(parsed) {
       ...(parsed.settings || {}),
       maxHoursByDay: { ...base.settings.maxHoursByDay, ...(parsed.settings?.maxHoursByDay || {}) },
       reminders: { ...base.settings.reminders, ...(parsed.settings?.reminders || {}) },
+      pomodoro: { ...base.settings.pomodoro, ...(parsed.settings?.pomodoro || {}) },
     },
   }
 }
