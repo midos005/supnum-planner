@@ -1,17 +1,26 @@
 /**
- * Vue « Aujourd'hui » : tâches du jour, progression du jour et globale,
- * encouragement, comptes à rebours et bien-être.
+ * Vue « Aujourd'hui » :
+ *  1. salutation + message d'encouragement ;
+ *  2. alertes (examen ou rendu du jour, retard, temps insuffisant) ;
+ *  3. la prochaine tâche avec un gros bouton « Commencer » ;
+ *  4. progression du jour (anneau) et globale ;
+ *  5. la frise et l'agenda de la journée (tâches terminées repliées en bas) ;
+ *  6. prochaines échéances et bien-être.
  */
 import { useI18n } from '../i18n/I18nContext.jsx'
 import { translations } from '../i18n/translations.js'
-import ProgressBar from '../components/ProgressBar.jsx'
-import TaskItem from '../components/TaskItem.jsx'
+import { Agenda, TimelineBar } from '../components/DayTimeline.jsx'
 import CountdownCard from '../components/CountdownCard.jsx'
 import WellbeingCard from '../components/WellbeingCard.jsx'
+import TaskItem from '../components/TaskItem.jsx'
 import Icon from '../components/Icon.jsx'
+import { Button, Card, EmptyState, ProgressBar, ProgressRing } from '../ui/index.js'
 import { formatHours, formatLongDate, formatTime } from '../lib/dates.js'
 import { globalProgress, lateTasks, studiedToday, tasksForDate } from '../lib/stats.js'
-import { sortExams } from '../lib/scheduler.js'
+import { busyBlocks } from '../lib/slots.js'
+import { fromMin, nowMinutes, toMin } from '../lib/time.js'
+import { isDeadline, sortItems } from '../lib/scheduler.js'
+import { METHOD_ICON, methodOf } from '../lib/methods.js'
 
 /** Message d'encouragement selon la progression du jour. */
 function encouragement(lang, ratio, hasTasks, name, seed) {
@@ -20,108 +29,189 @@ function encouragement(lang, ratio, hasTasks, name, seed) {
   return list[seed % list.length].replace('{name}', name || '')
 }
 
+/** Carte « Prochaine tâche » (ou journée terminée). */
+function NextTask({ task, state, colorOf, actions }) {
+  const { t, lang } = useI18n()
+  const method = methodOf(task, state.methodOverrides)
+  const title = task.kind === 'review' ? `${t('task.review')} · ${task.subject}` : task.title
+  return (
+    <section aria-labelledby="next-title" className="overflow-hidden rounded-card bg-primary text-primary-fg shadow-float">
+      <div className="space-y-3 p-5">
+        <p id="next-title" className="text-caption font-semibold uppercase tracking-wider opacity-85">{t('today.next')}</p>
+        <div className="flex items-start gap-3">
+          <span className="mt-1 h-10 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: colorOf(task.subject) }} aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-title"><bdi>{title}</bdi></p>
+            <p className="tabular mt-1 text-small opacity-90">
+              {task.start && <bdi dir="ltr">{formatTime(task.start)}–{formatTime(task.end)}</bdi>}
+              {task.start && ' · '}
+              {task.kind !== 'review' && `${task.subject} · `}
+              {formatHours(task.hours, lang)}
+            </p>
+          </div>
+        </div>
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-caption font-semibold">
+          <Icon name={METHOD_ICON[method]} size={14} />
+          {translations[lang].methods.list[method].name}
+        </p>
+      </div>
+      <div className="border-t border-white/15 p-3">
+        <button
+          type="button"
+          onClick={() => actions.startFocus(task)}
+          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-control bg-primary-fg text-body font-bold text-primary transition duration-fast hover:opacity-95 active:scale-[0.98]"
+        >
+          <Icon name="play" size={20} />
+          {t('task.start')}
+        </button>
+      </div>
+    </section>
+  )
+}
+
 export default function TodayView({ state, today, colorOf, actions }) {
   const { t, lang } = useI18n()
   const tasks = tasksForDate(state.plan, today)
-  const done = tasks.filter((x) => state.completed[x.id]).length
-  const dayRatio = tasks.length ? done / tasks.length : 0
+  const doneTasks = tasks.filter((x) => state.completed[x.id])
+  const pending = tasks.filter((x) => !state.completed[x.id])
+  const ratio = tasks.length ? doneTasks.length / tasks.length : 0
   const global = globalProgress(state, today)
   const late = lateTasks(state, today)
-  const upcoming = sortExams(state.exams).filter((e) => e.date >= today)
-  const examsToday = upcoming.filter((e) => e.date === today)
+  const upcoming = sortItems(state.items.filter(isDeadline)).filter((e) => e.date >= today)
+  const examsToday = upcoming.filter((e) => e.date === today && e.type === 'exam')
+  const dueToday = upcoming.filter((e) => e.date === today && e.type !== 'exam')
   const unplannedHours = (state.plan?.unplanned || []).reduce((s, u) => s + u.hours, 0)
+  const now = nowMinutes()
+  // Prochaine tâche : la première non faite qui n'est pas déjà terminée dans le temps, sinon la première non faite.
+  const next = pending.find((x) => !x.end || toMin(x.end) > now) || pending[0]
+  const day = state.plan?.days.find((d) => d.date === today) || {
+    date: today,
+    tasks: [],
+    breaks: [],
+    busy: busyBlocks(today, state.items).map((b) => ({ ...b, start: fromMin(b.start), end: fromMin(b.end) })),
+  }
+  const hasPlan = Boolean(state.plan) && upcoming.length > 0
 
   return (
     <div className="space-y-6">
-      {/* Salutation + encouragement */}
-      <section className="animate-fade-up">
-        <p className="muted text-sm font-medium">{formatLongDate(today, lang)}</p>
-        <h1 className="mt-1 text-2xl font-extrabold tracking-tight">
-          {state.name ? t('today.hello', { name: state.name }) : t('today.helloNoName')}
-        </h1>
-        <p className="mt-1 text-slate-700 dark:text-slate-300">{encouragement(lang, dayRatio, tasks.length > 0, state.name, today.charCodeAt(9))}</p>
+      {/* Salutation */}
+      <section>
+        <p className="text-small font-medium text-muted">{formatLongDate(today, lang)}</p>
+        <h1 className="mt-1 text-display">{state.name ? t('today.hello', { name: state.name }) : t('today.helloNoName')}</h1>
+        <p className="mt-1 text-body text-muted">{encouragement(lang, ratio, tasks.length > 0, state.name, today.charCodeAt(9))}</p>
       </section>
 
-      {/* Examen aujourd'hui */}
+      {/* Alertes du jour */}
       {examsToday.map((e) => (
-        <div key={e.id} role="status" className="rounded-3xl bg-rose-600 p-4 font-semibold text-white shadow-sm dark:bg-rose-500/90">
-          {t('today.examToday', { subject: e.subject, time: formatTime(e.time) })}
-        </div>
+        <Card key={e.id} tone="danger" role="status" className="flex items-center gap-3 py-4">
+          <Icon name="exam" size={24} />
+          <p className="text-small font-semibold">{t('today.examToday', { subject: e.subject, time: formatTime(e.time) })}</p>
+        </Card>
       ))}
-
-      {/* Retard : proposition de replanifier */}
+      {dueToday.map((e) => (
+        <Card key={e.id} tone="warn" role="status" className="flex items-center gap-3 py-4">
+          <Icon name={e.type} size={24} />
+          <p className="text-small font-semibold">{t('today.dueToday', { title: e.title, time: formatTime(e.time) })}</p>
+        </Card>
+      ))}
       {late.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-amber-50 p-4 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:ring-amber-400/30">
-          <p className="flex items-center gap-2 text-sm font-medium text-amber-900 dark:text-amber-100">
-            <Icon name="alert" className="h-5 w-5 shrink-0" />
+        <Card tone="warn" className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <p className="flex items-center gap-2 text-small font-semibold">
+            <Icon name="alert" />
             {t('today.late', { n: late.length })}
           </p>
-          <button type="button" className="btn-soft" onClick={actions.replanNow}>
-            <Icon name="refresh" />
-            {t('today.replan')}
-          </button>
-        </div>
+          <Button variant="secondary" size="sm" icon="refresh" onClick={actions.replanNow}>{t('today.replan')}</Button>
+        </Card>
       )}
-
-      {/* Pas assez de temps */}
       {unplannedHours > 0 && (
-        <p className="flex gap-2 rounded-3xl bg-amber-50 p-4 text-sm font-medium text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-100 dark:ring-amber-400/30">
-          <Icon name="alert" className="h-5 w-5 shrink-0" />
-          {t('today.unplanned', { hours: formatHours(unplannedHours, lang) })}
-        </p>
+        <Card tone="warn" className="flex gap-3 py-4">
+          <Icon name="alert" />
+          <p className="text-small font-medium">{t('today.unplanned', { hours: formatHours(unplannedHours, lang) })}</p>
+        </Card>
       )}
 
-      {!state.plan || upcoming.length === 0 ? (
-        <div className="card text-center">
-          <p className="muted">{t('today.noPlan')}</p>
-          <button type="button" className="btn-primary mt-4" onClick={() => actions.goTo('exams')}>
-            <Icon name="plus" />
-            {t('today.addExam')}
-          </button>
-        </div>
+      {!hasPlan ? (
+        <Card>
+          <EmptyState
+            icon="calendar-clock"
+            title={t('today.noPlanTitle')}
+            text={t('today.noPlanText')}
+            action={<Button icon="plus" onClick={() => actions.openAdd()}>{t('today.addExam')}</Button>}
+          />
+        </Card>
       ) : (
         <>
+          {/* Prochaine tâche / journée terminée */}
+          {next ? (
+            <NextTask task={next} state={state} colorOf={colorOf} actions={actions} />
+          ) : tasks.length > 0 ? (
+            <Card tone="success" className="flex animate-pop items-center gap-4" role="status">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-success text-success-fg">
+                <Icon name="party" size={28} />
+              </span>
+              <div>
+                <p className="text-title">{t('today.allDoneTitle')}</p>
+                <p className="text-small">{t('today.allDoneText')}</p>
+              </div>
+            </Card>
+          ) : null}
+
           {/* Progression */}
-          <section className="card space-y-4" aria-label={t('today.dayProgress')}>
-            <div>
-              <div className="mb-2 flex items-baseline justify-between text-sm">
-                <span className="font-semibold">{t('today.dayProgress')}</span>
-                <span className="font-bold tabular-nums text-indigo-700 dark:text-indigo-300">
-                  {done}/{tasks.length}
-                </span>
+          <Card className="flex items-center gap-5">
+            <ProgressRing value={ratio} label={t('today.dayProgress')} tone={ratio >= 1 ? 'success' : 'primary'}>
+              <span className="tabular text-title">{Math.round(ratio * 100)}%</span>
+            </ProgressRing>
+            <div className="min-w-0 flex-1 space-y-3">
+              <div>
+                <p className="text-heading">{t('today.dayProgress')}</p>
+                <p className="tabular text-small text-muted">
+                  {doneTasks.length}/{tasks.length} · {t('today.left', { n: pending.length })} · {t('today.studied', { hours: formatHours(studiedToday(state, today), lang) })}
+                </p>
               </div>
-              <ProgressBar value={dayRatio} label={t('today.dayProgress')} size="h-3" />
-            </div>
-            <div>
-              <div className="mb-2 flex items-baseline justify-between text-sm">
-                <span className="font-semibold">{t('today.globalProgress')}</span>
-                <span className="font-bold tabular-nums text-emerald-700 dark:text-emerald-300">{Math.round(global.ratio * 100)} %</span>
+              <div>
+                <div className="mb-1 flex justify-between text-caption font-semibold">
+                  <span>{t('today.globalProgress')}</span>
+                  <span className="tabular text-success">{Math.round(global.ratio * 100)}%</span>
+                </div>
+                <ProgressBar value={global.ratio} label={t('today.globalProgress')} tone="success" />
               </div>
-              <ProgressBar value={global.ratio} label={t('today.globalProgress')} color="bg-emerald-500 dark:bg-emerald-400" />
             </div>
-          </section>
+          </Card>
 
-          {/* Tâches du jour */}
-          <section className="card px-2 py-4" aria-labelledby="today-tasks">
-            <h2 id="today-tasks" className="section-title px-3 pb-2">
-              {t('today.tasksTitle')}
-            </h2>
-            {tasks.length === 0 ? (
-              <p className="muted px-3 pb-2">{t('today.noTasks')}</p>
+          {/* Ma journée : frise + agenda */}
+          <Card padded={false} as="section" aria-labelledby="day-title" className="px-3 pb-3 pt-5">
+            <h2 id="day-title" className="mb-3 px-2 text-heading">{t('today.myDay')}</h2>
+            {tasks.length === 0 && day.busy.length === 0 ? (
+              <EmptyState compact icon="leaf" title={t('today.noTasksTitle')} text={t('today.noTasksText')} />
             ) : (
-              <ul className="space-y-1">
-                {tasks.map((task) => (
-                  <TaskItem key={task.id} task={task} done={Boolean(state.completed[task.id])} color={colorOf(task.subject)} onToggle={() => actions.toggleTask(task)} />
-                ))}
-              </ul>
+              <div className="space-y-4">
+                <div className="px-2">
+                  <TimelineBar day={day} settings={state.settings} colorOf={colorOf} nowMin={now} />
+                </div>
+                <Agenda day={day} state={state} colorOf={colorOf} actions={actions} showBreaks filter={(x) => !state.completed[x.id]} />
+                {doneTasks.length > 0 && (
+                  <details className="group rounded-control bg-surface-2/60">
+                    <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded-control px-3 text-small font-semibold text-muted [&::-webkit-details-marker]:hidden">
+                      <span className="flex items-center gap-2">
+                        <Icon name="circle-check" size={18} className="text-success" />
+                        {t('today.doneSection', { n: doneTasks.length })}
+                      </span>
+                      <Icon name="chevron-down" className="transition duration-base group-open:rotate-180" />
+                    </summary>
+                    <ul className="space-y-1 pb-2">
+                      {doneTasks.map((task) => (
+                        <TaskItem key={task.id} task={task} done color={colorOf(task.subject)} onToggle={() => actions.toggleTask(task)} state={state} actions={actions} />
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </div>
             )}
-          </section>
+          </Card>
 
-          {/* Comptes à rebours (défilement horizontal) */}
+          {/* Prochaines échéances */}
           <section aria-labelledby="today-countdowns">
-            <h2 id="today-countdowns" className="section-title mb-3">
-              {t('today.upcoming')}
-            </h2>
+            <h2 id="today-countdowns" className="mb-3 text-heading">{t('today.upcoming')}</h2>
             <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2">
               {upcoming.map((e) => (
                 <CountdownCard key={e.id} exam={e} today={today} color={colorOf(e.subject)} compact />

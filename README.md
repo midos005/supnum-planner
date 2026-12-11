@@ -1,123 +1,155 @@
-# SupNum Planner
+<p align="center"><img src="public/logo.svg" width="96" alt="Q05 logo" /></p>
 
-> Your exam revisions, planned for you. Built for **Ryze Hacks 2026**, category *Wellbeing & Productivity*.
+# Q05
 
-SupNum Planner is a mobile-first web app that turns a stressful exam week into a calm, day-by-day plan. You enter your exams and the chapters to review. The app generates a realistic revision schedule, tracks your progress, keeps you focused with a Pomodoro timer and reminds you to rest. It works in **French and Arabic** (full RTL).
+> **Q05**: the Q is a clock whose green hand reaches out of the dial, for time under control. Your exams, assignments and lab reports, planned hour by hour, with reminders, proven study methods and a focus timer. Built for **Ryze Hacks 2026**, category *Wellbeing & Productivity*.
+
+**Live demo:** https://midos005.github.io/supnum-planner/ (installable PWA, works offline)
+
+Q05 is a mobile-first web app that turns a stressful exam period into a calm, realistic plan. You enter your exams (with chapters), assignments, lab reports and weekly class timetable. The app builds a **time-slotted schedule** that avoids your classes, keeps breaks and respects your bedtime. It suggests **how** to study each task, reminds you when to start, rest and sleep, and measures the time you actually spend. It works in **French, English and Arabic**, with a full right-to-left layout for Arabic.
 
 <p align="center">
-  <img src="docs/screenshots/today.png" width="230" alt="Today view" />
-  <img src="docs/screenshots/planning.png" width="230" alt="Planning view" />
-  <img src="docs/screenshots/today-ar.png" width="230" alt="Today view in Arabic (RTL)" />
+  <img src="docs/screenshots/q05/onboarding-1-fr-light.png" width="200" alt="Welcome screen with the 3D Q05 clock" />
+  <img src="docs/screenshots/q05/today-fr-light.png" width="200" alt="Today view with the day timeline" />
+  <img src="docs/screenshots/q05/stats-fr-dark.png" width="200" alt="Statistics with the 3D study towers (dark mode)" />
+  <img src="docs/screenshots/q05/today-ar-dark.png" width="200" alt="Today view in Arabic (RTL, dark mode)" />
 </p>
 
 ## The problem
 
-During exams, students at SupNum (and everywhere else) juggle several assignments, lab reports and deadlines at the same time. Nobody tells them how to split their revision time, so they panic, revise the night before and sleep badly. The result is more stress and worse grades.
+During exams, students juggle exams, assignments, lab reports and still-running classes, often all in the same week. Nobody tells them how to split their time, so they panic, cram the night before, sleep badly and walk into the exam exhausted.
 
 ## The solution
 
-SupNum Planner does the planning for you:
-
-1. You enter your first name, then your exams: subject, date, time, difficulty (1 to 3) and the list of chapters.
-2. The app **automatically generates a revision plan** from today until your last exam.
-3. Each day you open **Today**, tick off your tasks and watch your progress grow, with gentle encouragement and wellbeing reminders.
+1. **Tell the app what's coming:** exams (date, time, difficulty, chapters), assignments and lab reports (due date and time, estimated hours) and your class timetable.
+2. **Get a real plan:** every task lands on a precise time slot between your classes, with breaks, before your bedtime.
+3. **Follow it calmly:** tick off tasks, start a focus session on any task with the suggested study method, and let the app remind you to start, take breaks and sleep.
 
 ## Features
 
-| Feature | Details |
+| Area | What it does |
 |---|---|
-| 🧭 **Onboarding** | First name, then add exams (subject, date, time, difficulty 1–3, chapters) |
-| 🧠 **Automatic planning** | Spreads the chapters between today and each exam. Harder subjects get more time per chapter. **The day before each exam is a general review** of that subject. **Max N hours per day** (adjustable, 4 h by default). **No new subject on an exam day.** Shows a warning if there isn't enough time. |
-| ✅ **Today view** | Today's tasks with checkboxes, a daily progress bar, a global progress bar and an encouraging message |
-| 📅 **Planning view** | Every day with its tasks; exam days are highlighted in red |
-| ⏳ **Countdowns** | One card per exam (`J-3 · Python · lundi 9:00`), turning orange when 2 days or fewer remain |
-| 🍅 **Pomodoro timer** | 25 min work / 5 min break, sessions counted per day, end-of-session chime (unlocked by the first click) |
-| 🌿 **Wellbeing** | Break and sleep reminder when you go over your daily hours (or study late at night), plus a tip of the day |
-| 📊 **Statistics** | Hours revised per subject (Recharts bar chart), day streak, total hours, Pomodoros |
-| 🌍 **French / Arabic** | One-tap language switch; the whole UI flips to RTL. Fonts: Inter + Noto Naskh Arabic |
-| 🎬 **Demo data** | "Load an example" fills the app with a real L3 SupNum exam week (Python Monday, English Tuesday, Big Data Wednesday, Communication Thursday, 09:00) |
-| 🔄 **Re-planning** | Missed tasks? One tap re-plans the remaining work from today and keeps what you already did |
-| 🗑️ **Reset** | Clears all data after an in-app confirmation dialog (no `confirm()`) |
+| 🗂️ **Deadlines** | Four item types: **exam**, **assignment**, **lab report** and **class** (weekly time slots). A "My deadlines" view with type filters, countdowns and the class timetable. The form adapts its fields to the type. |
+| 🧠 **Automatic planning** | Spreads the work between today and each deadline, with more time for harder subjects. **The eve of each exam is a general review.** Assignments and labs are split into sessions of up to 2 h, plus a **final proofreading session** on the last possible day, which ends before the due time. **Max hours per day**, adjustable per weekday. **Nothing new starts on an exam day.** |
+| ⏰ **Precise time slots** | Study window (default 08:00–22:00) and bedtime (default 23:00). Each task gets a `start`–`end` that avoids classes and exams (including the hour before), with a 15-min break between blocks, never after bedtime and never in the past. Shown as a **day timeline**: classes in grey, tasks in subject colours, breaks in pale green. |
+| 🔔 **Reminders & alarms** | Installable **PWA** that works offline. Notifications are requested **only after an explicit tap**. Six reminders you can switch on or off separately: next task (X min before), Pomodoro end, break after 90 min of continuous study, bedtime, exam-morning wake-up, and an assignment/lab due tomorrow. Optional sound. **Export to calendar (.ics)** with an alarm (VALARM) on every event, so your phone rings even when the app is closed. |
+| 📚 **Study methods** | A library of 8 methods (Pomodoro, spaced repetition, active recall, Feynman, mind map, interleaving, practice/past papers, SQ3R), each with when to use it and its steps. Every task gets a **suggested method** based on its type and subject, and you can change it. |
+| 🔁 **Spaced repetition** | When a chapter is fully ticked, the app adds short recall sessions (15–20 min) at **D+1, D+3 and D+7**. It only does so before the exam, within the day's remaining capacity and in a free slot. They never replace other work. |
+| ❓ **Active recall** | Write your own questions for each chapter. During a recall session, they are asked one by one: "I knew it" / "Review again". Missed questions come back sooner (Leitner boxes). |
+| 🍅 **Focus** | Pomodoro with adjustable durations (work, short break, long break every N sessions). **"Start" on any task** opens Focus with the task and its method, measures the **real time spent**, and offers to tick the task when you're done. |
+| 📊 **Statistics** | Hours per subject, **planned vs actual time** per subject, split **by method**, day streak, total hours and Pomodoros (Recharts). |
+| 🌿 **Wellbeing** | A break and sleep reminder when you exceed your daily hours or study late, plus a tip of the day. |
+| 🌍 **French / Arabic** | One-tap switch, full RTL (including the timeline and charts), Inter + Noto Naskh Arabic fonts. |
+| 🎬 **Demo data** | "Load an example" fills a real L3 SupNum week: 4 exams (Python, English, Big Data, Communication), 1 assignment, 1 lab report and the class timetable. |
 
-**Design:** calm and motivating (indigo + green), rounded cards, light animations (disabled with `prefers-reduced-motion`), mobile-first, automatic dark mode.
-**Accessibility:** WCAG-friendly contrast, 44 px+ touch targets, real checkboxes and radios, visible keyboard focus, an accessible dialog (focus trap, Esc), `aria-live` announcements, a text alternative for the chart and a skip link.
+## Design system
 
-## How the planning algorithm works
+- **Look:** calm, flat surfaces with thin borders. Soft shadows appear only on floating elements (bottom bar, sheets, toasts).
+- **Colour:** primary teal `#0F766E`, plus success, warning and danger roles. All colours are semantic tokens (CSS variables) with separate light and dark values, checked against WCAG AA. Each subject gets its own colour, with a light-mode and a dark-mode variant.
+- **Type:** Plus Jakarta Sans for Latin text and Noto Sans Arabic for Arabic. The scale is display / title / heading / body / caption in `rem`, one step larger in Arabic with a 1.75 line height. Times and counters use tabular figures.
+- **Icons:** one set (lucide-react, 1.75 stroke, 16/20/24 px). Icons are `aria-hidden` when decorative and labelled when they carry meaning. Directional icons are mirrored in Arabic. The UI contains no emoji.
+- **Components (`src/ui/`):** Button, Card, Badge, Chip, Input, Select, Toggle, Segmented, Sheet (a bottom sheet on mobile), EmptyState, Skeleton, Toast with Undo, ProgressBar and ProgressRing.
+- **Motion:** 150–250 ms ease-out on ticking a task, finishing a day, switching tabs and opening a sheet. Everything is disabled with `prefers-reduced-motion`. Ticking a task also triggers a short vibration (`navigator.vibrate`) where supported.
+- **Navigation:** 4 tabs plus a central **Add** button. **More** groups Deadlines, Stats and Settings. Safe areas (notch, home bar) are respected. On desktop, the app is a centred column with a maximum width.
+**Accessibility:** real checkboxes, radios and switches, with labels on every input. Keyboard focus is always visible, touch targets are at least 44 px, and dialogs trap focus and close with Esc. `aria-live` announcements and screen-reader text alternatives for every chart are included too.
 
-The scheduler (`src/lib/scheduler.js`) is a pure function, covered by tests (`npm test`):
+## How the planner works
 
-- Time is counted in 30-minute units. A chapter takes 1 h / 1 h 30 / 2 h and the general review takes 1 h / 1 h 30 / 2 h, depending on difficulty.
-- The **general reviews** are reserved first, on the eve of each exam.
-- Each chapter must be finished by the day before the eve. Day by day, the app gives time to the subject under the most **pressure** (remaining hours ÷ time left before its deadline). An **Earliest-Deadline-First slack check** makes sure no closer exam is ever put at risk.
-- On an exam day, no subject that hasn't been started yet can begin. Subjects that would otherwise be blocked by a run of consecutive exam days are started earlier.
-- The app avoids leaving tiny 30-minute fragments when the following days still have enough room.
-- Anything that cannot fit is reported, with a suggestion to raise the daily maximum.
+The scheduler is made of pure functions with **73 automated tests** (`npm test`).
+
+**Pass 1: what to do each day** (`src/lib/scheduler.js`)
+- Everything is counted in minutes, and work chunks are multiples of 30 min. A chapter takes 1 h, 1 h 30 or 2 h depending on difficulty, and so does the exam-eve review. Assignments and labs use your estimate.
+- Fixed sessions are reserved first: the exam-eve review and the assignment/lab final session.
+- Each day, the item under the most **pressure** gets time first (remaining work ÷ capacity left before its deadline). An **Earliest-Deadline-First slack check** makes sure no closer deadline is ever put at risk.
+- Daily capacity is the smaller of two values: your maximum for that weekday, and the time that is actually free (classes, exams, bedtime and breaks taken into account).
+- On an exam day, no item that hasn't been started yet can begin. Items that would otherwise be blocked by a run of exam days are started earlier.
+
+**Pass 2: when** (`src/lib/slots.js`)
+- Free segments are computed from the study window, minus classes and exams (from 1 h before), and minus the past for today.
+- Tasks are placed first-fit, longest first, with a 15-min break between blocks. A final session on the due day must end 30 min before the due time.
+- A task that fits nowhere is **reported as unplanned**, never shortened or moved past bedtime.
+
+**Spaced repetition** (`src/lib/recall.js`) only uses capacity left over after the main plan.
+
+## Notifications: honest limits
+
+This is a static app with **no push server**, so reminders inside the app are scheduled on the device:
+- They are scheduled with `setTimeout` and shown through the service worker. They only fire when the app is **open, or installed and recently used**. Mobile browsers may suspend background pages.
+- [Notification Triggers](https://developer.chrome.com/docs/web-platform/notification-triggers) are used if the browser supports them. Most browsers don't today.
+- **For reliable alarms**, use **Settings → Export to my calendar (.ics)**. Every task, class, exam and due date gets an alarm, and the phone's calendar app rings even when Q05 is closed.
 
 ## Tech stack
 
-- **React 18** + **Vite 5**
-- **Tailwind CSS 3** (dark mode via `prefers-color-scheme`, logical properties for RTL)
+- **React 18** + **Vite 5**, **Tailwind CSS 3** (dark mode via `prefers-color-scheme`, logical properties for RTL)
 - **Recharts** (lazy-loaded with the Stats view)
-- **No backend.** Everything is stored in `localStorage`, and every access is wrapped in `try/catch` so the app still works in private mode.
-- Web Audio API for the chime (no audio files)
-- Deploys to **GitHub Pages** with `gh-pages`
+- **vite-plugin-pwa** (Workbox, build-time only): manifest, offline precache, font caching
+- **No backend.** Everything is stored in `localStorage` (versioned: v1 data is migrated to v2 without losing exams or ticked tasks), and every access is wrapped in `try/catch`.
+- Web Audio API for sounds, Notifications API, and an RFC 5545 `.ics` generator
+- Deployed on **GitHub Pages** with `gh-pages`
 
 ## Getting started
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm test           # scheduler tests
-npm run build      # production build in dist/
+npm run dev        # http://localhost:5173  (phone on the same Wi-Fi: npm run dev -- --host)
+npm test           # 73 tests: planner, time slots, reminders, .ics, methods, migration
+npm run build      # production build + service worker in dist/
+npm run preview    # test the PWA / offline mode locally
 ```
-
-To test on your phone on the same Wi-Fi network: `npm run dev -- --host`.
 
 ## Deploy to GitHub Pages
 
-`vite.config.js` uses `base: './'` (relative paths), so the build works whatever the repository name is.
+`vite.config.js` uses `base: './'`, so the build works whatever the repository name is.
 
 ```bash
-git init && git add . && git commit -m "SupNum Planner"
-git branch -M main
-git remote add origin https://github.com/midos005/supnum-planner.git
-git push -u origin main
 npm run deploy     # builds, then pushes dist/ to the gh-pages branch
 ```
 
-Then in **Settings → Pages**, choose the `gh-pages` branch. The app will be available at `https://midos005.github.io/supnum-planner/`.
+In **Settings → Pages**, select the `gh-pages` branch. The app is served at `https://<user>.github.io/supnum-planner/`.
 
 ## Project structure
 
 ```
 src/
-  App.jsx                 # global state, actions, tab navigation
-  main.jsx, index.css
+  App.jsx                   # global state, actions, navigation, Pomodoro, reminders
   lib/
-    scheduler.js          # planning algorithm (pure, tested)
-    dates.js              # date helpers & Intl formatting (fr / ar)
-    storage.js            # localStorage with try/catch
-    stats.js              # progress, hours per subject, streak
-    sampleData.js         # L3 SupNum demo week
-    sound.js, colors.js
-  i18n/                   # translations (fr, ar) + context (sets dir="rtl")
-  hooks/                  # usePomodoro, useToday, usePrefersDark
-  components/             # Header, BottomNav, TaskItem, CountdownCard, ExamForm, ConfirmDialog…
-  views/                  # Onboarding, Today, Planning, Exams, Focus, Stats, Settings
-scripts/test-scheduler.mjs
+    scheduler.js            # pass 1: what to do each day (pure, tested)
+    slots.js                # pass 2: precise time slots, breaks, bedtime
+    recall.js               # spaced repetition sessions + Leitner questions
+    methods.js              # study methods & suggestions
+    reminders.js, notify.js # reminder computation + notifications
+    ics.js                  # calendar export with alarms
+    pomodoro.js, stats.js   # timer phases, statistics
+    storage.js              # localStorage v2 + v1 migration
+    dates.js, time.js, sampleData.js, sound.js, colors.js
+  i18n/                     # FR / AR translations, RTL
+  hooks/                    # usePomodoro, useReminders, useInstallPrompt, useToday…
+  ui/                       # design-system components (Button, Card, Sheet, Toast…)
+  components/               # Icon (lucide), ItemForm, DayTimeline, TaskItem, BottomNav, QuestionsDialog…
+  views/                    # Onboarding, Today, Planning, Deadlines, Focus, Stats, Settings, More
+public/                     # icons, sw-notify.js (notification clicks)
+scripts/test-scheduler.mjs  # test suite
 ```
 
 ## Screenshots
 
-| Onboarding | Today | Planning | Exams |
+| Welcome (3D) | Today | Planning (week) | Statistics (3D) |
 |---|---|---|---|
-| ![](docs/screenshots/onboarding.png) | ![](docs/screenshots/today.png) | ![](docs/screenshots/planning.png) | ![](docs/screenshots/exams.png) |
+| ![](docs/screenshots/q05/onboarding-1-fr-light.png) | ![](docs/screenshots/q05/today-fr-light.png) | ![](docs/screenshots/q05/planning-fr-light.png) | ![](docs/screenshots/q05/stats-fr-light.png) |
 
-| Pomodoro | Stats (dark mode) | Arabic (RTL) |
-|---|---|---|
-| ![](docs/screenshots/focus.png) | ![](docs/screenshots/stats-dark.png) | ![](docs/screenshots/today-ar.png) |
+| Welcome, dark (AR) | Today, dark (AR) | Focus | Day complete | Reduced motion (SVG fallback) |
+|---|---|---|---|---|
+| ![](docs/screenshots/q05/onboarding-1-ar-dark.png) | ![](docs/screenshots/q05/today-ar-dark.png) | ![](docs/screenshots/q05/focus-fr-dark.png) | ![](docs/screenshots/q05/celebration-fr-light.png) | ![](docs/screenshots/q05-static/onboarding-1-fr-dark.png) |
 
-_Add your own screenshots or a demo GIF to `docs/screenshots/` before submitting._
+Every view in light/dark mode and in French, English and Arabic: [`docs/screenshots/q05/`](docs/screenshots/q05) (3D scenes running) and [`docs/screenshots/q05-static/`](docs/screenshots/q05-static) (with *reduce motion*, static SVG fallbacks). Earlier UIs: [`after/`](docs/screenshots/after), [`before/`](docs/screenshots/before). To regenerate them, run `node scripts/screenshots.mjs docs/screenshots/q05 http://localhost:5173/ --motion` while `npm run dev` is running (uses `playwright-core` with a local Chromium-based browser; `--motion` turns on animations and software WebGL).
+
+## 3D and performance
+
+Three.js (via `@react-three/fiber` and `@react-three/drei`) is used in exactly three decorative places: the welcome screen, the end-of-day celebration and the statistics towers. It is never loaded on the work screens (Today, Planning, forms, Focus).
+
+- Loaded lazily in a separate chunk: the first screen ships **101.5 kB** of gzipped JS (99.5 kB before Q05); the 3D chunk (221.5 kB gzipped) is only fetched when a 3D scene comes into view.
+- Static SVG fallback when WebGL is missing or *reduce motion* is on; `aria-hidden`, and every number shown in 3D is also shown as text.
+- `dpr` capped at 1.5, `frameloop="demand"` when idle, rendering paused off-screen or when the tab is hidden, no real-time shadows.
 
 ## License
 

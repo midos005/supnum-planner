@@ -1,43 +1,55 @@
 /**
- * Petites icônes SVG en ligne (aucune dépendance). Décoratives : aria-hidden.
+ * Icônes : jeu unique lucide-react (trait 1,75, tailles 16 / 20 / 24).
+ * - Décoratives par défaut (aria-hidden) ; passer `label` quand l'icône porte du sens.
+ * - Les icônes directionnelles (chevrons, « suivant », annuler) sont retournées en arabe.
  */
-const PATHS = {
-  today: 'M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0-1.414-1.414M7.05 7.05 5.636 5.636M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
-  planning: 'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z',
-  exams: 'M9 12h6m-6 4h6M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm7 0v5h5',
-  focus: 'M12 8v4l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
-  stats: 'M4 20V10m6 10V4m6 16v-7m4 7H2',
-  settings: 'M10.3 4.3a1.7 1.7 0 0 1 3.4 0 1.7 1.7 0 0 0 2.6 1.1 1.7 1.7 0 0 1 2.4 2.4 1.7 1.7 0 0 0 1.1 2.6 1.7 1.7 0 0 1 0 3.4 1.7 1.7 0 0 0-1.1 2.6 1.7 1.7 0 0 1-2.4 2.4 1.7 1.7 0 0 0-2.6 1.1 1.7 1.7 0 0 1-3.4 0 1.7 1.7 0 0 0-2.6-1.1 1.7 1.7 0 0 1-2.4-2.4 1.7 1.7 0 0 0-1.1-2.6 1.7 1.7 0 0 1 0-3.4 1.7 1.7 0 0 0 1.1-2.6 1.7 1.7 0 0 1 2.4-2.4 1.7 1.7 0 0 0 2.6-1.1ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
-  plus: 'M12 5v14m7-7H5',
-  check: 'm5 12.5 4.5 4.5L19 7.5',
-  close: 'M6 6l12 12M18 6 6 18',
-  edit: 'm15.2 5.2 3.6 3.6M4 20l1-4.6L16.4 4a1.7 1.7 0 0 1 2.4 0l1.2 1.2a1.7 1.7 0 0 1 0 2.4L8.6 19 4 20Z',
-  trash: 'M4 7h16m-10 4v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3',
-  refresh: 'M4 4v6h6M20 20v-6h-6M5.6 15a7 7 0 0 0 12.3 2M18.4 9A7 7 0 0 0 6.1 7',
-  play: 'M7 5v14l11-7L7 5Z',
-  pause: 'M8 5v14m8-14v14',
-  skip: 'M5 5v14l9-7-9-7Zm14 0v14',
-  flame: 'M12 21c4 0 7-2.7 7-6.6 0-3-1.7-5.2-3.2-6.8-.4 1.6-1.3 2.8-2.6 3.3.4-3.3-1-6.4-3.7-7.9.2 2.9-1.3 4.9-2.8 6.6C5.5 11.2 5 12.6 5 14.4 5 18.3 8 21 12 21Z',
-  moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z',
-  bulb: 'M9 18h6m-5 3h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z',
-  alert: 'M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z',
-  sparkles: 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3Zm7 11 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14Z',
-  globe: 'M12 21a9 9 0 1 0 0-18m0 18a9 9 0 1 1 0-18m0 18c2.5-2.4 3.8-5.4 3.8-9S14.5 5.4 12 3m0 18c-2.5-2.4-3.8-5.4-3.8-9S9.5 5.4 12 3M3.5 9h17m-17 6h17',
+import {
+  Sun, CalendarDays, ClipboardList, Timer, ChartColumn, Settings, Plus, Check, X, Pencil, Trash2,
+  RefreshCw, Play, Pause, SkipForward, Flame, Moon, Lightbulb, TriangleAlert, Sparkles, Globe, Bell,
+  Ellipsis, FileText, FlaskConical, GraduationCap, RotateCcw, FileCheck2, Brain, BookOpen, Laptop,
+  Coffee, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, Clock, Download, Smartphone, Undo2,
+  CalendarCheck, Inbox, Hourglass, CircleCheck, GripVertical, ArrowUp, ArrowDown, MapPin, Volume2,
+  Leaf, Info, CalendarClock, ListChecks, Target, BedDouble, Droplets, PartyPopper, Wand2, Repeat,
+  MessageCircleQuestion, Presentation, Network, Shuffle, PenLine, Square,
+} from 'lucide-react'
+
+const ICONS = {
+  // navigation
+  today: Sun, planning: CalendarDays, exams: ClipboardList, focus: Timer, stats: ChartColumn,
+  settings: Settings, more: Ellipsis, plus: Plus,
+  // actions
+  check: Check, close: X, edit: Pencil, trash: Trash2, refresh: RefreshCw, play: Play, pause: Pause,
+  skip: SkipForward, undo: Undo2, download: Download, grip: GripVertical, up: ArrowUp, down: ArrowDown,
+  'chevron-right': ChevronRight, 'chevron-left': ChevronLeft, 'chevron-down': ChevronDown, 'chevron-up': ChevronUp,
+  // types d'éléments et de tâches
+  exam: ClipboardList, assignment: FileText, lab: FlaskConical, class: GraduationCap,
+  review: RotateCcw, final: FileCheck2, recall: Brain, chapter: BookOpen, work: Laptop,
+  // méthodes d'apprentissage
+  pomodoro: Timer, spaced: Repeat, question: MessageCircleQuestion, feynman: Presentation,
+  mindmap: Network, interleaving: Shuffle, practice: PenLine, sq3r: BookOpen,
+  // états, bien-être, divers
+  flame: Flame, moon: Moon, bulb: Lightbulb, alert: TriangleAlert, sparkles: Sparkles, globe: Globe,
+  bell: Bell, coffee: Coffee, clock: Clock, phone: Smartphone, 'calendar-check': CalendarCheck,
+  'calendar-clock': CalendarClock, inbox: Inbox, hourglass: Hourglass, 'circle-check': CircleCheck,
+  pin: MapPin, volume: Volume2, leaf: Leaf, info: Info, list: ListChecks, target: Target, bed: BedDouble,
+  water: Droplets, party: PartyPopper, wand: Wand2, square: Square,
 }
 
-export default function Icon({ name, className = 'h-5 w-5', strokeWidth = 1.8 }) {
+/** Icônes à retourner en RTL (elles indiquent un sens de lecture). */
+const DIRECTIONAL = new Set(['chevron-right', 'chevron-left', 'skip', 'undo'])
+
+export default function Icon({ name, size = 20, className = '', label, strokeWidth = 1.75 }) {
+  const C = ICONS[name] || Square
+  const flip = DIRECTIONAL.has(name) ? ' rtl:-scale-x-100' : ''
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
+    <C
+      size={size}
       strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d={PATHS[name]} />
-    </svg>
+      className={`shrink-0${flip} ${className}`}
+      aria-hidden={label ? undefined : true}
+      aria-label={label}
+      role={label ? 'img' : undefined}
+      focusable="false"
+    />
   )
 }

@@ -55,7 +55,8 @@ export function nextWeekday(from, targetDay, minGap = 1) {
 
 /** Locale Intl selon la langue (chiffres latins en arabe, comme en Mauritanie). */
 export function intlLocale(lang) {
-  return lang === 'ar' ? 'ar-u-nu-latn' : 'fr-FR'
+  if (lang === 'ar') return 'ar-u-nu-latn'
+  return lang === 'en' ? 'en-GB' : 'fr-FR'
 }
 
 /** Objet Date à midi UTC (pour formater sans décalage de fuseau). */
@@ -99,7 +100,7 @@ export function formatTime(hhmm) {
   return hhmm.replace(/^0(\d)/, '$1')
 }
 
-/** Durée en heures → « 1 h 30 » (fr) ou « 1:30 س » (ar). */
+/** Durée en heures → « 1 h 30 » (fr), « 1h 30m » (en) ou « 1:30 س » (ar). */
 export function formatHours(hours, lang) {
   const totalMin = Math.round(hours * 60)
   const h = Math.floor(totalMin / 60)
@@ -109,5 +110,14 @@ export function formatHours(hours, lang) {
     return m ? `${h}:${String(m).padStart(2, '0')} س` : `${h} س`
   }
   if (h === 0) return `${m} min`
+  if (lang === 'en') return m ? `${h}h ${String(m).padStart(2, '0')}m` : `${h}h`
   return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
+}
+
+/** Nom du jour de semaine n (0 = dimanche … 6 = samedi). */
+export function weekdayName(n, lang, style = 'long') {
+  // 2026-01-04 est un dimanche
+  return capFirst(
+    new Intl.DateTimeFormat(intlLocale(lang), { weekday: style, timeZone: 'UTC' }).format(asDate(addDays('2026-01-04', n))),
+  )
 }
