@@ -32,7 +32,7 @@ export const REVIEW_MIN = { 1: 60, 2: 90, 3: 120 }
 export const SESSION_MAX = 120
 
 /** Version du format de planning : un planning plus ancien est régénéré au démarrage. */
-export const PLAN_VERSION = 3
+export const PLAN_VERSION = 4
 
 export const DEADLINE_TYPES = ['exam', 'assignment', 'lab']
 export const isDeadline = (item) => DEADLINE_TYPES.includes(item.type)

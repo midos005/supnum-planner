@@ -164,6 +164,7 @@ export const translations = {
       title: 'Ma journée',
       pause: 'Pause',
       examBlock: 'examen (+ 1 h avant)',
+      meal: 'Pause repas',
     },
 
     // Planning
@@ -446,6 +447,15 @@ export const translations = {
       perDayHint: '« Par défaut » reprend le maximum ci-dessus.',
       default: 'Par défaut',
       errWindow: 'La fin de journée doit être après le début.',
+      meal: 'Pause repas',
+      mealHint: 'Aucune tâche n’est placée sur ce créneau, chaque jour.',
+      mealStart: 'Début du repas',
+      mealEnd: 'Fin du repas',
+      errMeal: 'La fin du repas doit être après le début.',
+      classBuffer: 'Battement après un cours',
+      classBufferHint: 'Temps libre laissé après chaque cours avant la tâche suivante.',
+      minutes: '{n} min',
+      none: 'Aucun',
     },
   },
 
@@ -606,6 +616,7 @@ export const translations = {
       title: 'My day',
       pause: 'Break',
       examBlock: 'exam (+ 1 h before)',
+      meal: 'Lunch break',
     },
 
     // Planning
@@ -887,6 +898,15 @@ export const translations = {
       perDayHint: '“Default” uses the maximum above.',
       default: 'Default',
       errWindow: 'The end of the day must be after the start.',
+      meal: 'Lunch break',
+      mealHint: 'No task is placed in this slot, every day.',
+      mealStart: 'Lunch starts',
+      mealEnd: 'Lunch ends',
+      errMeal: 'Lunch must end after it starts.',
+      classBuffer: 'Gap after a class',
+      classBufferHint: 'Free time left after each class before the next task.',
+      minutes: '{n} min',
+      none: 'None',
     },
   },
 
@@ -1040,6 +1060,7 @@ export const translations = {
       title: 'يومي',
       pause: 'استراحة',
       examBlock: 'امتحان (+ ساعة قبله)',
+      meal: 'استراحة الغداء',
     },
 
     planning: {
@@ -1312,6 +1333,15 @@ export const translations = {
       perDayHint: '«افتراضي» يستعمل الحد الأقصى أعلاه.',
       default: 'افتراضي',
       errWindow: 'يجب أن تكون نهاية اليوم بعد بدايته.',
+      meal: 'استراحة الغداء',
+      mealHint: 'لا توضع أي مهمة في هذا الوقت، كل يوم.',
+      mealStart: 'بداية الغداء',
+      mealEnd: 'نهاية الغداء',
+      errMeal: 'يجب أن تكون نهاية الغداء بعد بدايتها.',
+      classBuffer: 'فاصل بعد الحصة',
+      classBufferHint: 'وقت حر بعد كل حصة قبل المهمة التالية.',
+      minutes: '{n} د',
+      none: 'بدون',
     },
   },
 }

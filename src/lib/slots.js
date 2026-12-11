@@ -2,7 +2,8 @@
  * Seconde passe du planning : placer chaque tâche sur un créneau horaire précis.
  *
  * Fenêtre d'étude : [début de journée, min(fin de journée, heure de coucher)].
- * Temps bloqué : les cours du jour, et chaque examen (de 1 h avant jusqu'à sa fin).
+ * Temps bloqué : les cours du jour (plus un battement après chacun), la pause
+ * repas (si activée) et chaque examen (de 1 h avant jusqu'à sa fin).
  * Entre deux blocs de travail consécutifs, une pause de BREAK_MIN minutes.
  * Une tâche qui ne rentre dans aucun créneau est retirée et signalée (unplanned).
  */
@@ -24,8 +25,40 @@ export function windowOf(settings) {
   return { start, end }
 }
 
-/** Créneaux occupés d'une date : cours (gris) et examens (rouge). */
-export function busyBlocks(date, items) {
+/** Battement par défaut après un cours (minutes), si le réglage est absent. */
+export const CLASS_BUFFER = 15
+
+/** Pause repas d'une journée en minutes, ou null si désactivée / invalide. */
+export function mealWindow(settings) {
+  const m = settings?.meal
+  if (!m?.enabled) return null
+  const start = toMin(m.start || '12:30')
+  const end = toMin(m.end || '14:00')
+  return end > start ? { start, end } : null
+}
+
+/** Retire de [start, end] les parties couvertes par `blocks` (morceaux d'au moins 5 min). */
+function subtract(start, end, blocks) {
+  let parts = [{ start, end }]
+  for (const b of blocks) {
+    parts = parts.flatMap((p) =>
+      b.end <= p.start || b.start >= p.end
+        ? [p]
+        : [
+            ...(b.start > p.start ? [{ start: p.start, end: b.start }] : []),
+            ...(b.end < p.end ? [{ start: b.end, end: p.end }] : []),
+          ],
+    )
+  }
+  return parts.filter((p) => p.end - p.start >= 5)
+}
+
+/**
+ * Créneaux occupés d'une date, pour l'affichage : cours (gris), examens
+ * (rouge) et pause repas (comme les pauses). La pause repas n'est montrée
+ * que là où elle ne recouvre pas un cours ou un examen.
+ */
+export function busyBlocks(date, items, settings) {
   const wd = weekday(date)
   const out = []
   for (const it of items) {
@@ -36,7 +69,21 @@ export function busyBlocks(date, items) {
       out.push({ kind: 'exam', itemId: it.id, subject: it.subject, start: s - EXAM_MARGIN, end: s + Math.round((it.duration || 2) * 60) })
     }
   }
+  const meal = mealWindow(settings)
+  if (meal) for (const p of subtract(meal.start, meal.end, out)) out.push({ kind: 'meal', ...p })
   return out.sort((a, b) => a.start - b.start)
+}
+
+/** Temps bloqué pour le placement : créneaux occupés + battement après chaque cours. */
+export function blockedTime(date, items, settings) {
+  const busy = busyBlocks(date, items, settings)
+  const buffer = Math.max(0, Number(settings?.classBuffer ?? CLASS_BUFFER))
+  const meal = mealWindow(settings)
+  const out = [...busy]
+  // La pause repas entière est bloquée (même la partie masquée par un cours).
+  if (meal) out.push({ kind: 'meal', ...meal })
+  if (buffer) for (const b of busy) if (b.kind === 'class') out.push({ kind: 'buffer', start: b.end, end: b.end + buffer })
+  return out
 }
 
 /**
@@ -46,7 +93,7 @@ export function busyBlocks(date, items) {
 export function freeSegments(date, items, settings, { from = 0, extraBusy = [] } = {}) {
   const win = windowOf(settings)
   let segs = [{ start: Math.max(win.start, ceilTo(from, 15)), end: win.end }]
-  for (const b of [...busyBlocks(date, items), ...extraBusy]) {
+  for (const b of [...blockedTime(date, items, settings), ...extraBusy]) {
     const next = []
     for (const s of segs) {
       if (b.end <= s.start || b.start >= s.end) next.push(s)
@@ -131,6 +178,6 @@ export function assignSlots(date, tasks, items, settings, { from = 0 } = {}) {
   }
 
   const placed = tasks.filter((t) => !unfit.includes(t)).sort((a, b) => toMin(a.start) - toMin(b.start))
-  const busy = busyBlocks(date, items).map((b) => ({ ...b, start: fromMin(Math.max(0, b.start)), end: fromMin(b.end) }))
+  const busy = busyBlocks(date, items, settings).map((b) => ({ ...b, start: fromMin(Math.max(0, b.start)), end: fromMin(b.end) }))
   return { tasks: placed, breaks, busy, unfit }
 }

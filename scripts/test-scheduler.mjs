@@ -7,8 +7,8 @@ import {
 } from '../src/lib/scheduler.js'
 import { buildSampleItems } from '../src/lib/sampleData.js'
 import { addDays } from '../src/lib/dates.js'
-import { migrateV1, defaultSettings } from '../src/lib/storage.js'
-import { busyBlocks, BREAK_MIN, EXAM_MARGIN } from '../src/lib/slots.js'
+import { migrateV1, defaultSettings, normalize } from '../src/lib/storage.js'
+import { busyBlocks, blockedTime, BREAK_MIN, EXAM_MARGIN } from '../src/lib/slots.js'
 import { toMin } from '../src/lib/time.js'
 import { computeReminders, at } from '../src/lib/reminders.js'
 import { buildICS, fold, escapeText, trigger, stamp } from '../src/lib/ics.js'
@@ -129,7 +129,8 @@ group('Horaires précis (seconde passe)')
 function checkSlots(plan, items, st, label) {
   const win = { start: toMin(st.dayStart), end: Math.min(toMin(st.dayEnd), toMin(st.bedtime)) }
   for (const day of plan.days) {
-    const busy = busyBlocks(day.date, items)
+    // Temps bloqué : cours (+ battement), pause repas, examens (− 1 h)
+    const busy = blockedTime(day.date, items, st)
     const sorted = [...day.tasks].sort((a, b) => toMin(a.start) - toMin(b.start))
     sorted.forEach((t, k) => {
       assert.ok(t.start && t.end, `${label} ${t.id} sans horaire`)
@@ -145,7 +146,7 @@ for (const start of ['2026-12-11', '2026-12-08', '2026-12-13']) {
   const items = buildSampleItems(start)
   const st = settings()
   const plan = generatePlan({ items, settings: st, startDate: start })
-  test(`départ ${start} : aucun chevauchement (cours, examens − 1 h), pauses, fenêtre respectée`, () => checkSlots(plan, items, st, start))
+  test(`départ ${start} : aucun chevauchement (cours + battement, repas, examens − 1 h), pauses, fenêtre respectée`, () => checkSlots(plan, items, st, start))
   test(`départ ${start} : la finalisation du jour de rendu finit avant l'heure de rendu`, () => {
     for (const t of allTasks(plan).filter((x) => x.kind === 'final')) {
       const item = items.find((i) => i.id === t.itemId)
@@ -187,6 +188,81 @@ test(`pause de ${BREAK_MIN} min et marge de ${EXAM_MARGIN} min avant un examen`,
   const b = busyBlocks('2026-12-14', [{ id: 'e', type: 'exam', date: '2026-12-14', time: '09:00', duration: 2 }])
   assert.deepEqual([b[0].start, b[0].end], [toMin('08:00'), toMin('11:00')])
 })
+
+group('Pause repas et battement après les cours')
+{
+  /** Toutes les tâches de la semaine d'exemple, avec leur date. */
+  const sampleTasks = (st, start = '2026-12-11') => {
+    const items = buildSampleItems(start)
+    return { items, tasks: allTasks(generatePlan({ items, settings: st, startDate: start })) }
+  }
+  const overlaps = (t, s, e) => toMin(t.start) < e && toMin(t.end) > s
+
+  test('réglages par défaut : repas 12:30–14:00 activé, battement 15 min', () => {
+    const d = defaultSettings()
+    assert.deepEqual(d.meal, { enabled: true, start: '12:30', end: '14:00' })
+    assert.equal(d.classBuffer, 15)
+  })
+  test('aucune tâche pendant la pause repas (12:30–14:00)', () => {
+    const { tasks } = sampleTasks(settings())
+    assert.ok(tasks.length > 0)
+    for (const t of tasks) assert.ok(!overlaps(t, toMin('12:30'), toMin('14:00')), `${t.id} ${t.date} ${t.start}–${t.end}`)
+  })
+  test('aucune tâche dans les 15 min qui suivent un cours', () => {
+    const { items, tasks } = sampleTasks(settings())
+    const days = new Set(tasks.map((t) => t.date))
+    let checked = 0
+    for (const date of days)
+      for (const c of busyBlocks(date, items).filter((b) => b.kind === 'class')) {
+        checked++
+        for (const t of tasks.filter((x) => x.date === date)) assert.ok(!overlaps(t, c.end, c.end + 15), `${t.id} commence à ${t.start}, cours fini à ${c.end / 60}h`)
+      }
+    assert.ok(checked > 0, 'au moins un cours vérifié')
+  })
+  test('cas signalé : cours jusqu’à 12:15 → pas de tâche à 12:15, ni avant 14:00', () => {
+    // Vendredi 11/12 : cours 10:15–12:15 (Indexation et SEO)
+    const { tasks } = sampleTasks(settings())
+    const friday = tasks.filter((t) => t.date === '2026-12-11')
+    assert.ok(!friday.some((t) => t.start === '12:15'))
+    for (const t of friday) assert.ok(toMin(t.end) <= toMin('12:30') || toMin(t.start) >= toMin('14:00'), `${t.id} ${t.start}–${t.end}`)
+  })
+  test('battement réglable : 30 min après un cours', () => {
+    const items = [
+      { id: 'e', type: 'exam', subject: 'A', date: '2026-12-16', time: '09:00', difficulty: 2, chapters: [{ id: 'c0', title: '1' }] },
+      { id: 'k', type: 'class', subject: 'Cours', weekday: 5, start: '08:00', end: '10:00' },
+    ]
+    const st = settings({ classBuffer: 30, dayStart: '08:00', dayEnd: '12:30', meal: { enabled: false, start: '12:30', end: '14:00' } })
+    const day = generatePlan({ items, settings: st, startDate: '2026-12-11' }).days[0]
+    assert.ok(day.tasks.length > 0)
+    for (const t of day.tasks) assert.ok(toMin(t.start) >= toMin('10:30'), `${t.id} à ${t.start}`)
+  })
+  test('pause repas désactivée : le créneau de midi est de nouveau utilisable', () => {
+    // Journée 11:00–15:00 sans cours : avec le repas, un bloc de 2 h ne rentre pas avant 14:00.
+    const items = [{ id: 'e', type: 'exam', subject: 'A', date: '2026-12-16', time: '09:00', difficulty: 3, chapters: ['1', '2', '3'].map((x, i) => ({ id: `c${i}`, title: x })) }]
+    const base = { dayStart: '11:00', dayEnd: '15:00' }
+    const on = generatePlan({ items, settings: settings(base), startDate: '2026-12-11' }).days[0].tasks
+    const off = generatePlan({ items, settings: settings({ ...base, meal: { enabled: false, start: '12:30', end: '14:00' } }), startDate: '2026-12-11' }).days[0].tasks
+    for (const t of on) assert.ok(!overlaps(t, toMin('12:30'), toMin('14:00')), `repas activé : ${t.start}–${t.end}`)
+    assert.ok(off.some((t) => overlaps(t, toMin('12:30'), toMin('14:00'))), 'repas désactivé : une tâche occupe midi')
+    assert.ok(minutesOf(off) > minutesOf(on), 'plus de temps disponible sans repas')
+  })
+  test('la pause repas apparaît dans la frise, sans recouvrir un cours', () => {
+    const items = [{ id: 'k', type: 'class', subject: 'Cours', weekday: 5, start: '12:00', end: '13:00' }]
+    const meal = busyBlocks('2026-12-11', items, settings()).filter((b) => b.kind === 'meal')
+    assert.deepEqual(meal.map((b) => [b.start, b.end]), [[toMin('13:00'), toMin('14:00')]])
+    assert.equal(busyBlocks('2026-12-11', [], settings({ meal: { enabled: false, start: '12:30', end: '14:00' } })).length, 0)
+  })
+  test('migration : un utilisateur existant reçoit repas et battement par défaut', () => {
+    const v2 = normalize({ version: 2, settings: { maxHours: 5, dayStart: '09:00' } })
+    assert.deepEqual(v2.settings.meal, defaultSettings().meal)
+    assert.equal(v2.settings.classBuffer, 15)
+    assert.equal(v2.settings.dayStart, '09:00')
+    const v1 = normalize(migrateV1({ version: 1, settings: { maxHours: 3 }, exams: [] }))
+    assert.equal(v1.settings.meal.enabled, true)
+    const partial = normalize({ settings: { meal: { enabled: false } } })
+    assert.deepEqual(partial.settings.meal, { enabled: false, start: '12:30', end: '14:00' })
+  })
+}
 
 group('Rappels (calcul)')
 {

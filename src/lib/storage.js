@@ -24,6 +24,9 @@ export function defaultSettings() {
     dayStart: '08:00',
     dayEnd: '22:00',
     bedtime: '23:00',
+    // Pause repas bloquée chaque jour, et battement (min) après la fin de chaque cours
+    meal: { enabled: true, start: '12:30', end: '14:00' },
+    classBuffer: 15,
     // Rappels (étape 3) : chacun activable séparément
     reminders: {
       nextTask: true,
@@ -125,6 +128,7 @@ export function normalize(parsed) {
       maxHoursByDay: { ...base.settings.maxHoursByDay, ...(parsed.settings?.maxHoursByDay || {}) },
       reminders: { ...base.settings.reminders, ...(parsed.settings?.reminders || {}) },
       pomodoro: { ...base.settings.pomodoro, ...(parsed.settings?.pomodoro || {}) },
+      meal: { ...base.settings.meal, ...(parsed.settings?.meal || {}) },
     },
   }
 }

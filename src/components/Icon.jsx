@@ -10,7 +10,7 @@ import {
   Coffee, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, Clock, Download, Smartphone, Undo2,
   CalendarCheck, Inbox, Hourglass, CircleCheck, GripVertical, ArrowUp, ArrowDown, MapPin, Volume2,
   Leaf, Info, CalendarClock, ListChecks, Target, BedDouble, Droplets, PartyPopper, Wand2, Repeat,
-  MessageCircleQuestion, Presentation, Network, Shuffle, PenLine, Square,
+  MessageCircleQuestion, Presentation, Network, Shuffle, PenLine, Square, Utensils,
 } from 'lucide-react'
 
 const ICONS = {
@@ -29,7 +29,7 @@ const ICONS = {
   mindmap: Network, interleaving: Shuffle, practice: PenLine, sq3r: BookOpen,
   // états, bien-être, divers
   flame: Flame, moon: Moon, bulb: Lightbulb, alert: TriangleAlert, sparkles: Sparkles, globe: Globe,
-  bell: Bell, coffee: Coffee, clock: Clock, phone: Smartphone, 'calendar-check': CalendarCheck,
+  bell: Bell, coffee: Coffee, meal: Utensils, clock: Clock, phone: Smartphone, 'calendar-check': CalendarCheck,
   'calendar-clock': CalendarClock, inbox: Inbox, hourglass: Hourglass, 'circle-check': CircleCheck,
   pin: MapPin, volume: Volume2, leaf: Leaf, info: Info, list: ListChecks, target: Target, bed: BedDouble,
   water: Droplets, party: PartyPopper, wand: Wand2, square: Square,

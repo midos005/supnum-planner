@@ -1,7 +1,7 @@
 /**
  * Frise horaire d'une journée + agenda chronologique.
  *  - TimelineBar : barre proportionnelle (cours en gris, examen en rouge atténué,
- *    tâches dans la couleur de la matière, pauses en vert pâle). Décorative :
+ *    tâches dans la couleur de la matière, pauses et pause repas en vert pâle). Décorative :
  *    l'agenda en dessous porte l'information.
  *  - Agenda : cours, examens, tâches (cochables) et pauses, dans l'ordre.
  * En arabe, la frise se lit de droite à gauche (inset-inline-start).
@@ -39,7 +39,7 @@ export function TimelineBar({ day, settings, colorOf, nowMin }) {
     <div aria-hidden="true">
       <div className="relative h-6 overflow-hidden rounded-full bg-surface-2">
         {(day.busy || []).map((b, i) => (
-          <span key={`b${i}`} className={`absolute inset-y-0 ${b.kind === 'exam' ? 'bg-danger/35' : 'bg-muted/35'}`} style={pos(b.start, b.end)} />
+          <span key={`b${i}`} className={`absolute inset-y-0 ${{ exam: 'bg-danger/35', meal: 'bg-success/25' }[b.kind] || 'bg-muted/35'}`} style={pos(b.start, b.end)} />
         ))}
         {(day.breaks || []).map((b, i) => (
           <span key={`p${i}`} className="absolute inset-y-0 bg-success/25" style={pos(b.start, b.end)} />
@@ -60,17 +60,19 @@ export function TimelineBar({ day, settings, colorOf, nowMin }) {
   )
 }
 
-/** Ligne non cochable (cours, examen, pause). */
+/** Ligne non cochable (cours, examen, pause, pause repas). */
 function Row({ kind, start, end, title, meta }) {
   const styles = {
     class: 'bg-surface-2 text-fg',
     exam: 'bg-danger-soft text-danger-soft-fg',
     pause: 'text-success',
+    meal: 'text-success',
   }
-  const icon = { class: 'class', exam: 'exam', pause: 'coffee' }[kind]
+  const icon = { class: 'class', exam: 'exam', pause: 'coffee', meal: 'meal' }[kind]
+  const light = kind === 'pause' || kind === 'meal'
   return (
-    <li className={`flex items-center gap-3 rounded-control px-3 ${kind === 'pause' ? 'min-h-[32px] text-caption' : 'min-h-[48px] text-small'} ${styles[kind]}`}>
-      <Icon name={icon} size={kind === 'pause' ? 14 : 18} className={kind === 'pause' ? '' : 'opacity-80'} />
+    <li className={`flex items-center gap-3 rounded-control px-3 ${light ? 'min-h-[32px] text-caption' : 'min-h-[48px] text-small'} ${styles[kind]}`}>
+      <Icon name={icon} size={light ? 14 : 18} className={light ? '' : 'opacity-80'} />
       <span className="min-w-0 flex-1 truncate font-semibold">
         <bdi>{title}</bdi>
         {meta && <span className="font-normal opacity-80"> · {meta}</span>}
@@ -111,6 +113,7 @@ export function Agenda({ day, state, colorOf, actions, showBreaks = false, filte
             />
           )
         if (e.type === 'pause') return <Row key={`p${e.at}`} kind="pause" start={e.b.start} end={e.b.end} title={t('timeline.pause')} />
+        if (e.type === 'meal') return <Row key={`m${e.at}`} kind="meal" start={e.b.start} end={e.b.end} title={t('timeline.meal')} />
         return (
           <Row
             key={`${e.type}${e.b.itemId}${e.at}`}

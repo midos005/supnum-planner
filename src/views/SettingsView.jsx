@@ -6,12 +6,14 @@ import { useState } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import RemindersSettings from '../components/RemindersSettings.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button, Card, ConfirmSheet, Input, Segmented, Select } from '../ui/index.js'
+import { Button, Card, ConfirmSheet, Input, Segmented, Select, Toggle } from '../ui/index.js'
 import { formatHours, weekdayName } from '../lib/dates.js'
 import { toMin } from '../lib/time.js'
 
 const WEEK = [1, 2, 3, 4, 5, 6, 0]
 const HOUR_OPTIONS = Array.from({ length: 21 }, (_, i) => i / 2) // 0 à 10 h
+const BUFFER_OPTIONS = [0, 5, 10, 15, 20, 25, 30]
+const TIME_INPUT = 'min-h-[44px] w-40 rounded-control border-0 bg-surface text-small font-semibold ring-1 ring-inset ring-line focus:ring-2 focus:ring-ring aria-[invalid=true]:ring-danger'
 
 /** Section titrée. */
 function Section({ id, title, hint, children }) {
@@ -33,6 +35,8 @@ export default function SettingsView({ state, today, actions }) {
   const st = state.settings
   const [win, setWin] = useState({ dayStart: st.dayStart, dayEnd: st.dayEnd, bedtime: st.bedtime })
   const winError = toMin(win.dayEnd) <= toMin(win.dayStart) ? t('set.errWindow') : undefined
+  const [meal, setMeal] = useState(st.meal)
+  const mealError = meal.enabled && toMin(meal.end) <= toMin(meal.start) ? t('set.errMeal') : undefined
   const h0 = (h) => (h === 0 ? ({ ar: '0 س', en: '0h' }[lang] || '0 h') : formatHours(h, lang))
 
   /** Enregistre les horaires si valides (le planning est régénéré). */
@@ -40,6 +44,13 @@ export default function SettingsView({ state, today, actions }) {
     const next = { ...win, ...patch }
     setWin(next)
     if (next.dayStart && next.dayEnd && next.bedtime && toMin(next.dayEnd) > toMin(next.dayStart)) actions.setSettings(next)
+  }
+
+  /** Enregistre la pause repas si elle est valide (le planning est régénéré). */
+  const saveMeal = (patch) => {
+    const next = { ...meal, ...patch }
+    setMeal(next)
+    if (!next.enabled || (next.start && next.end && toMin(next.end) > toMin(next.start))) actions.setSettings({ meal: next })
   }
 
   return (
@@ -97,6 +108,41 @@ export default function SettingsView({ state, today, actions }) {
             </div>
           ))}
           {winError && <p id="set-window-error" role="alert" className="text-caption font-medium text-danger">{winError}</p>}
+        </div>
+        <Toggle id="set-meal" label={t('set.meal')} description={t('set.mealHint')} checked={meal.enabled} onChange={(v) => saveMeal({ enabled: v })}>
+          <div className="space-y-2">
+            {['start', 'end'].map((k) => (
+              <div key={k} className="flex items-center justify-between gap-3 rounded-control bg-surface py-1 pe-1 ps-3">
+                <label htmlFor={`set-meal-${k}`} className="text-small font-medium">{t(k === 'start' ? 'set.mealStart' : 'set.mealEnd')}</label>
+                <input
+                  id={`set-meal-${k}`}
+                  type="time"
+                  dir="ltr"
+                  className={TIME_INPUT}
+                  value={meal[k]}
+                  aria-invalid={k === 'end' && mealError ? true : undefined}
+                  aria-describedby={k === 'end' && mealError ? 'set-meal-error' : undefined}
+                  onChange={(e) => saveMeal({ [k]: e.target.value })}
+                />
+              </div>
+            ))}
+            {mealError && <p id="set-meal-error" role="alert" className="text-caption font-medium text-danger">{mealError}</p>}
+          </div>
+        </Toggle>
+        <div className="rounded-control bg-surface-2 py-1 pe-1 ps-4">
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="set-buffer" className="text-small font-medium">{t('set.classBuffer')}</label>
+            <select
+              id="set-buffer"
+              aria-describedby="set-buffer-hint"
+              className={TIME_INPUT}
+              value={st.classBuffer ?? 15}
+              onChange={(e) => actions.setSettings({ classBuffer: Number(e.target.value) })}
+            >
+              {BUFFER_OPTIONS.map((n) => <option key={n} value={n}>{n === 0 ? t('set.none') : t('set.minutes', { n })}</option>)}
+            </select>
+          </div>
+          <p id="set-buffer-hint" className="pb-2 pe-3 text-caption text-muted">{t('set.classBufferHint')}</p>
         </div>
         <fieldset>
           <legend className="text-small font-semibold">{t('set.perDay')}</legend>

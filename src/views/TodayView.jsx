@@ -88,7 +88,7 @@ export default function TodayView({ state, today, colorOf, actions }) {
     date: today,
     tasks: [],
     breaks: [],
-    busy: busyBlocks(today, state.items).map((b) => ({ ...b, start: fromMin(b.start), end: fromMin(b.end) })),
+    busy: busyBlocks(today, state.items, state.settings).map((b) => ({ ...b, start: fromMin(b.start), end: fromMin(b.end) })),
   }
   const hasPlan = Boolean(state.plan) && upcoming.length > 0
 
