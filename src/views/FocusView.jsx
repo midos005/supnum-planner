@@ -4,12 +4,48 @@
 import { useI18n } from '../i18n/I18nContext.jsx'
 import { translations } from '../i18n/translations.js'
 import Icon from '../components/Icon.jsx'
+import MethodsLibrary from '../components/MethodsLibrary.jsx'
+import { useState } from 'react'
 
 function mmss(sec) {
   return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
 }
 
 export default function FocusView({ pomodoro, sessionsToday }) {
+  const { t } = useI18n()
+  const [tab, setTab] = useState('timer')
+
+  // Onglets « Minuteur | Méthodes » (motif ARIA tablist)
+  const tabs = [
+    ['timer', t('methods.timerTab')],
+    ['library', t('methods.libraryTab')],
+  ]
+  return (
+    <div className="space-y-5">
+      <div role="tablist" aria-label={t('nav.focus')} className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-slate-800">
+        {tabs.map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            id={`tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={`panel-${id}`}
+            onClick={() => setTab(id)}
+            className={`min-h-[44px] rounded-xl text-sm font-semibold transition ${tab === id ? 'bg-white text-indigo-700 shadow-sm dark:bg-slate-950 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-300'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === 'timer' ? <Timer pomodoro={pomodoro} sessionsToday={sessionsToday} /> : <MethodsLibrary />}
+      </div>
+    </div>
+  )
+}
+
+/** Minuteur Pomodoro. */
+function Timer({ pomodoro, sessionsToday }) {
   const { t, lang } = useI18n()
   const { mode, remaining, running, justFinished, start, pause, reset, skip, total } = pomodoro
   const isWork = mode === 'work'

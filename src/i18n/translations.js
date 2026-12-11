@@ -106,6 +106,7 @@ export const translations = {
     task: {
       review: 'Révision générale',
       final: 'Finalisation / relecture',
+      recall: 'Rappel J+{n}',
       session: 'séance {n}/{total}',
       chapter: 'Chapitre',
       part: 'partie {part}/{parts}',
@@ -205,6 +206,89 @@ export const translations = {
       pomodoros: 'Pomodoros',
       noData: 'Coche tes premières tâches pour voir tes statistiques.',
       hoursAxis: 'heures',
+    },
+
+    // Méthodes d'apprentissage
+    methods: {
+      title: 'Méthodes',
+      intro: 'Chaque tâche reçoit une méthode adaptée. Tu peux la changer sur la tâche.',
+      timerTab: 'Minuteur',
+      libraryTab: 'Méthodes',
+      when: 'Quand l’utiliser',
+      steps: 'Étapes',
+      method: 'Méthode',
+      suggested: 'suggérée',
+      plus: '+ {name}',
+      list: {
+        pomodoro: {
+          name: 'Pomodoro', icon: '🍅',
+          short: 'Travailler par blocs de 25 min, séparés par de courtes pauses.',
+          when: 'Pour démarrer une tâche qu’on repousse, et pour les devoirs et TP longs.',
+          steps: ['Choisis une seule tâche.', 'Lance 25 min sans téléphone ni autre onglet.', 'Fais 5 min de pause, debout.', 'Après 4 sessions, prends une pause longue de 15 à 30 min.'],
+        },
+        spaced: {
+          name: 'Répétition espacée', icon: '🔁',
+          short: 'Revoir une notion à intervalles croissants (J+1, J+3, J+7) pour l’ancrer à long terme.',
+          when: 'Vocabulaire, définitions, formules : tout ce qui s’oublie vite.',
+          steps: ['Après un chapitre, l’appli planifie des rappels courts à J+1, J+3 et J+7.', 'Pendant le rappel, réponds à tes questions sans regarder le cours.', 'Ce qui est su revient plus tard, ce qui ne l’est pas revient plus tôt.'],
+        },
+        recall: {
+          name: 'Active recall', icon: '❓',
+          short: 'Se tester au lieu de relire : retrouver la réponse de mémoire.',
+          when: 'Pour tout chapitre de cours : c’est la méthode la plus efficace prouvée.',
+          steps: ['Lis une partie du cours, puis ferme-le.', 'Écris des questions sur ce qui est important.', 'Réponds de mémoire, puis vérifie.', 'Marque « À revoir » ce que tu n’as pas trouvé.'],
+        },
+        feynman: {
+          name: 'Méthode Feynman', icon: '🧑‍🏫',
+          short: 'Expliquer la notion avec des mots simples, comme à un camarade.',
+          when: 'Pour vérifier que tu as vraiment compris, surtout la veille d’un examen.',
+          steps: ['Écris le nom de la notion en haut d’une feuille.', 'Explique-la simplement, sans jargon.', 'Repère où tu bloques et retourne au cours.', 'Simplifie encore avec un exemple.'],
+        },
+        mindmap: {
+          name: 'Carte mentale', icon: '🗺️',
+          short: 'Organiser un chapitre en schéma : idée centrale, branches, liens.',
+          when: 'Pour avoir une vue d’ensemble d’un chapitre ou d’une matière.',
+          steps: ['Écris le thème au centre.', 'Ajoute une branche par grande partie.', 'Ajoute mots-clés, exemples et liens entre branches.', 'Refais-la de mémoire pour te tester.'],
+        },
+        interleaving: {
+          name: 'Interleaving', icon: '🔀',
+          short: 'Alterner les matières ou les types d’exercices au lieu de tout faire d’un bloc.',
+          when: 'Quand plusieurs matières se préparent en même temps (semaine d’examens).',
+          steps: ['Prévois 2 ou 3 matières dans la journée.', 'Alterne par blocs de 30 à 60 min.', 'Mélange les types d’exercices dans une même séance.'],
+        },
+        practice: {
+          name: 'Exercices et annales', icon: '✍️',
+          short: 'S’entraîner sur des exercices et des sujets d’examens passés.',
+          when: 'Maths, programmation, et la révision générale de la veille.',
+          steps: ['Prends un sujet ou une série d’exercices.', 'Fais-le en temps limité, sans la correction.', 'Corrige et note tes erreurs.', 'Refais les exercices ratés le lendemain.'],
+        },
+        sq3r: {
+          name: 'SQ3R (lecture)', icon: '📖',
+          short: 'Survol, Questions, Lecture, Récitation, Révision : lire un cours activement.',
+          when: 'Matières avec beaucoup de texte à lire (communication, droit, économie…).',
+          steps: ['Survole : titres, schémas, résumé.', 'Transforme les titres en questions.', 'Lis pour répondre aux questions.', 'Récite les réponses sans le texte.', 'Révise le tout à la fin.'],
+        },
+      },
+    },
+
+    // Questions d'auto-questionnement
+    questions: {
+      button: 'Questions ({n})',
+      title: 'Mes questions · {title}',
+      intro: 'Écris des questions sur ce chapitre. Pendant les rappels, l’appli te les pose une par une.',
+      add: 'Ajouter',
+      placeholder: 'ex. Différence entre liste et tuple ?',
+      label: 'Nouvelle question',
+      empty: 'Aucune question pour l’instant.',
+      delete: 'Supprimer la question',
+      start: 'Commencer la séance',
+      close: 'Fermer',
+      progress: 'Question {n} sur {total}',
+      knew: 'Je savais',
+      again: 'À revoir',
+      done: 'Séance terminée : {knew} sues, {again} à revoir.',
+      dueNow: '{n} à revoir aujourd’hui',
+      level: 'niveau {n}',
     },
 
     // Rappels (notifications)
@@ -376,6 +460,7 @@ export const translations = {
     task: {
       review: 'مراجعة عامة',
       final: 'اللمسات الأخيرة / المراجعة',
+      recall: 'تذكير بعد {n} يوم',
       session: 'الحصة {n}/{total}',
       chapter: 'فصل',
       part: 'الجزء {part}/{parts}',
@@ -469,6 +554,87 @@ export const translations = {
       pomodoros: 'بومودورو',
       noData: 'أنجز أولى مهامك لترى إحصائياتك.',
       hoursAxis: 'ساعات',
+    },
+
+    methods: {
+      title: 'الطرق',
+      intro: 'تحصل كل مهمة على طريقة مناسبة. يمكنك تغييرها من المهمة.',
+      timerTab: 'المؤقت',
+      libraryTab: 'الطرق',
+      when: 'متى أستعملها',
+      steps: 'الخطوات',
+      method: 'الطريقة',
+      suggested: 'مقترحة',
+      plus: '+ {name}',
+      list: {
+        pomodoro: {
+          name: 'بومودورو', icon: '🍅',
+          short: 'العمل على فترات من 25 دقيقة تفصلها استراحات قصيرة.',
+          when: 'لبدء مهمة تؤجلها، وللواجبات والأعمال التطبيقية الطويلة.',
+          steps: ['اختر مهمة واحدة فقط.', 'ابدأ 25 دقيقة دون هاتف أو نافذة أخرى.', 'خذ 5 دقائق راحة وأنت واقف.', 'بعد 4 جلسات، خذ استراحة طويلة من 15 إلى 30 دقيقة.'],
+        },
+        spaced: {
+          name: 'التكرار المتباعد', icon: '🔁',
+          short: 'مراجعة الفكرة على فترات متزايدة (بعد يوم، 3 أيام، 7 أيام) لتثبيتها.',
+          when: 'المفردات والتعريفات والقوانين: كل ما يُنسى بسرعة.',
+          steps: ['بعد كل فصل، يبرمج التطبيق مراجعات قصيرة بعد يوم و3 أيام و7 أيام.', 'أثناء المراجعة، أجب عن أسئلتك دون النظر إلى الدرس.', 'ما تعرفه يعود لاحقًا، وما لا تعرفه يعود أبكر.'],
+        },
+        recall: {
+          name: 'الاسترجاع النشط', icon: '❓',
+          short: 'اختبر نفسك بدل إعادة القراءة: استرجع الجواب من ذاكرتك.',
+          when: 'لكل فصل من الدروس: إنها الطريقة الأكثر فعالية المثبتة.',
+          steps: ['اقرأ جزءًا من الدرس ثم أغلقه.', 'اكتب أسئلة عما هو مهم.', 'أجب من ذاكرتك ثم تحقق.', 'علّم «للمراجعة» على ما لم تتذكره.'],
+        },
+        feynman: {
+          name: 'طريقة فاينمان', icon: '🧑‍🏫',
+          short: 'اشرح الفكرة بكلمات بسيطة كأنك تشرحها لزميل.',
+          when: 'للتأكد من أنك فهمت فعلًا، خاصة في الليلة التي تسبق الامتحان.',
+          steps: ['اكتب اسم الفكرة أعلى الورقة.', 'اشرحها ببساطة دون مصطلحات معقدة.', 'حدد أين تتوقف وارجع إلى الدرس.', 'بسّط أكثر بمثال.'],
+        },
+        mindmap: {
+          name: 'الخريطة الذهنية', icon: '🗺️',
+          short: 'تنظيم الفصل في رسم: فكرة مركزية، فروع، وروابط.',
+          when: 'للحصول على نظرة شاملة على فصل أو مادة.',
+          steps: ['اكتب الموضوع في الوسط.', 'أضف فرعًا لكل جزء كبير.', 'أضف كلمات مفتاحية وأمثلة وروابط بين الفروع.', 'أعد رسمها من ذاكرتك لتختبر نفسك.'],
+        },
+        interleaving: {
+          name: 'التناوب بين المواد', icon: '🔀',
+          short: 'التناوب بين المواد أو أنواع التمارين بدل إنجاز كل شيء دفعة واحدة.',
+          when: 'عندما تُحضّر عدة مواد في الوقت نفسه (أسبوع الامتحانات).',
+          steps: ['خطط لمادتين أو ثلاث في اليوم.', 'تناوب على فترات من 30 إلى 60 دقيقة.', 'امزج أنواع التمارين في الجلسة نفسها.'],
+        },
+        practice: {
+          name: 'التمارين والامتحانات السابقة', icon: '✍️',
+          short: 'التدرب على تمارين ومواضيع امتحانات سابقة.',
+          when: 'الرياضيات والبرمجة، والمراجعة العامة في الليلة السابقة.',
+          steps: ['خذ موضوعًا أو سلسلة تمارين.', 'أنجزه في وقت محدد دون التصحيح.', 'صحح وسجل أخطاءك.', 'أعد التمارين التي أخطأت فيها في اليوم التالي.'],
+        },
+        sq3r: {
+          name: 'SQ3R (القراءة)', icon: '📖',
+          short: 'تصفح، أسئلة، قراءة، تسميع، مراجعة: قراءة الدرس بنشاط.',
+          when: 'المواد التي فيها نصوص كثيرة (التواصل، القانون، الاقتصاد…).',
+          steps: ['تصفح العناوين والرسوم والملخص.', 'حوّل العناوين إلى أسئلة.', 'اقرأ للإجابة عن الأسئلة.', 'سمّع الأجوبة دون النص.', 'راجع كل شيء في النهاية.'],
+        },
+      },
+    },
+
+    questions: {
+      button: 'أسئلة ({n})',
+      title: 'أسئلتي · {title}',
+      intro: 'اكتب أسئلة عن هذا الفصل. أثناء المراجعات، يطرحها عليك التطبيق واحدًا تلو الآخر.',
+      add: 'إضافة',
+      placeholder: 'مثال: ما الفرق بين القائمة والصف (tuple)؟',
+      label: 'سؤال جديد',
+      empty: 'لا توجد أسئلة بعد.',
+      delete: 'حذف السؤال',
+      start: 'بدء الجلسة',
+      close: 'إغلاق',
+      progress: 'السؤال {n} من {total}',
+      knew: 'كنت أعرف',
+      again: 'للمراجعة',
+      done: 'انتهت الجلسة: {knew} معروفة، {again} للمراجعة.',
+      dueNow: '{n} للمراجعة اليوم',
+      level: 'المستوى {n}',
     },
 
     remind: {

@@ -54,6 +54,10 @@ export function initialState() {
     completed: {},
     // Sessions Pomodoro terminées par jour : { 'AAAA-MM-JJ': nombre }
     pomodoro: {},
+    // Méthode choisie par l'étudiant : { 'itemId:pieceId': methodId }
+    methodOverrides: {},
+    // Questions d'auto-questionnement : { 'itemId:chapterId': [{ id, text, level, due }] }
+    questions: {},
   }
 }
 

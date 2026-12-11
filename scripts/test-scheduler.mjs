@@ -13,6 +13,8 @@ import { toMin } from '../src/lib/time.js'
 import { computeReminders, at } from '../src/lib/reminders.js'
 import { buildICS, fold, escapeText, trigger, stamp } from '../src/lib/ics.js'
 import { makeTPure } from './i18n-node.mjs'
+import { suggestMethod, methodOf, methodKey } from '../src/lib/methods.js'
+import { syncRecalls, answerQuestion, questionQueue, RECALL_OFFSETS } from '../src/lib/recall.js'
 
 let passed = 0
 let section = ''
@@ -253,6 +255,88 @@ group('Export calendrier (.ics)')
     assert.equal(stamp('2026-12-14', 540), '20261214T090000')
   })
 }
+
+group('Méthodes d’apprentissage')
+test('suggestion selon le type de tâche et la matière', () => {
+  assert.equal(suggestMethod({ kind: 'chapter', subject: 'Python' }).primary, 'practice')
+  assert.equal(suggestMethod({ kind: 'chapter', subject: 'Anglais' }).primary, 'spaced')
+  assert.equal(suggestMethod({ kind: 'chapter', subject: 'Big Data' }).primary, 'recall')
+  assert.equal(suggestMethod({ kind: 'chapter', subject: 'Communication' }).primary, 'sq3r')
+  assert.deepEqual(suggestMethod({ kind: 'review', subject: 'Python' }), { primary: 'practice', secondary: 'feynman' })
+  assert.equal(suggestMethod({ kind: 'work', subject: 'SOA' }).primary, 'pomodoro')
+  assert.equal(suggestMethod({ kind: 'final', subject: 'SOA' }).primary, 'pomodoro')
+})
+test('le choix de l’étudiant remplace la suggestion', () => {
+  const task = { itemId: 'e', pieceId: 'c0', kind: 'chapter', subject: 'Python' }
+  assert.equal(methodOf(task, { [methodKey(task)]: 'feynman' }), 'feynman')
+  assert.equal(methodOf(task, {}), 'practice')
+})
+
+group('Répétition espacée (séances de rappel)')
+{
+  const start = '2026-12-08' // mardi : beaucoup de marge avant les examens (lun 14 → jeu 17)
+  const items = buildSampleItems(start)
+  const st = settings()
+  const base = generatePlan({ items, settings: st, startDate: start })
+  const chap = allTasks(base).find((x) => x.kind === 'chapter' && x.itemId === 'demo-bigdata' && !x.part)
+  const state = { items, settings: st, completed: { [chap.id]: { task: chap, doneOn: start } } }
+  const plan = syncRecalls(base, state, start)
+  const recalls = allTasks(plan).filter((x) => x.kind === 'recall')
+  const exam = items.find((i) => i.id === 'demo-bigdata')
+  test('rappels à J+1, J+3, J+7 seulement avant l’examen ; absents uniquement si le jour est plein', () => {
+    const expected = RECALL_OFFSETS.map((o) => addDays(start, o)).filter((d) => d < exam.date)
+    assert.ok(recalls.length > 0, 'aucun rappel placé')
+    assert.ok(recalls.every((r) => expected.includes(r.date) && r.date < exam.date))
+    assert.ok(recalls.every((r) => Math.round(r.hours * 60) === 15), '15 min (difficulté 2)')
+    for (const d of expected.filter((x) => !recalls.some((r) => r.date === x))) {
+      const used = minutesOf(plan.days.find((x) => x.date === d).tasks)
+      assert.ok(used + 15 > 240, `${d} : rappel absent alors qu'il reste de la place (${used} min)`)
+    }
+  })
+  test('dans la capacité du jour et sans chevaucher les autres tâches ni les cours', () => {
+    checkRules(plan, items, 4, 'rappels')
+    checkSlots(plan, items, st, 'rappels')
+  })
+  test('ne remplace rien : les autres tâches restent identiques', () => {
+    const others = (p) => allTasks(p).filter((x) => x.kind !== 'recall').map((x) => `${x.id}@${x.start}`).sort()
+    assert.deepEqual(others(plan), others(base))
+  })
+  test('jour plein → pas de rappel ce jour-là', () => {
+    const full = settings({ maxHoursByDay: { ...st.maxHoursByDay, 3: 0 } }) // mercredi 9 : jour de repos (0 h)
+    const p2 = syncRecalls(generatePlan({ items, settings: full, startDate: start }), { ...state, settings: full }, start)
+    for (const d of p2.days) assert.ok(minutesOf(d.tasks) <= (d.date === '2026-12-09' ? 0 : 240), `${d.date} dépasse le maximum`)
+    assert.ok(!allTasks(p2).some((x) => x.kind === 'recall' && x.date === '2026-12-09'))
+  })
+  test('chapitre décoché → rappels non faits retirés', () => {
+    const p3 = syncRecalls(plan, { ...state, completed: {} }, start)
+    assert.equal(allTasks(p3).filter((x) => x.kind === 'recall').length, 0)
+  })
+  test('chapitre coupé en 2 : rappels seulement quand il est entièrement terminé', () => {
+    const parts = allTasks(base).filter((x) => x.kind === 'chapter' && x.parts === 2)
+    if (parts.length < 2) return
+    const half = { ...state, completed: { [parts[0].id]: { task: parts[0], doneOn: start } } }
+    assert.equal(allTasks(syncRecalls(base, half, start)).filter((x) => x.kind === 'recall' && x.chapterId === parts[0].pieceId).length, 0)
+  })
+}
+
+group('Active recall (questions)')
+test('« Je savais » espace la question, « À revoir » la ramène aujourd’hui', () => {
+  const q = { id: 'q', text: '?', level: 0, due: '2026-12-11' }
+  const a = answerQuestion(q, true, '2026-12-11')
+  assert.deepEqual([a.level, a.due], [1, '2026-12-12'])
+  const b = answerQuestion(answerQuestion(a, true, '2026-12-12'), true, '2026-12-15')
+  assert.deepEqual([b.level, b.due], [3, '2026-12-22'])
+  const c = answerQuestion(b, false, '2026-12-22')
+  assert.deepEqual([c.level, c.due], [0, '2026-12-22'])
+})
+test('file : questions dues d’abord, les plus faibles en premier', () => {
+  const qs = [
+    { id: 'a', level: 2, due: '2026-12-20' },
+    { id: 'b', level: 3, due: '2026-12-10' },
+    { id: 'c', level: 0, due: '2026-12-11' },
+  ]
+  assert.deepEqual(questionQueue(qs, '2026-12-11').map((q) => q.id), ['c', 'b', 'a'])
+})
 
 group('Cas limites')
 test('trop peu de temps → non planifié signalé, jamais plus que le max', () => {

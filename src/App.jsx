@@ -22,6 +22,7 @@ import { useToday } from './hooks/useToday.js'
 import { useReminders } from './hooks/useReminders.js'
 import { showNotification } from './lib/notify.js'
 import { nowMinutes } from './lib/time.js'
+import { syncRecalls } from './lib/recall.js'
 
 // La vue Stats (Recharts, ~350 ko) n'est chargée qu'à la première ouverture.
 const StatsView = lazy(() => import('./views/StatsView.jsx'))
@@ -38,7 +39,7 @@ export default function App() {
   useEffect(() => {
     setState((s) =>
       s.items.some(isDeadline) && s.plan?.planVersion !== PLAN_VERSION
-        ? { ...s, plan: replan(s, today, { nowMin: nowMinutes() }) }
+        ? { ...s, plan: syncRecalls(replan(s, today, { nowMin: nowMinutes() }), s, today, nowMinutes()) }
         : s,
     )
   }, [today])
@@ -58,7 +59,9 @@ export default function App() {
     (fn) =>
       setState((s) => {
         const next = fn(s)
-        return { ...next, plan: next.items.some(isDeadline) ? replan(next, today, { nowMin: nowMinutes() }) : null }
+        if (!next.items.some(isDeadline)) return { ...next, plan: null }
+        // Planning + séances de rappel (répétition espacée) dans la place restante
+        return { ...next, plan: syncRecalls(replan(next, today, { nowMin: nowMinutes() }), next, today, nowMinutes()) }
       }),
     [today],
   )
@@ -147,7 +150,9 @@ export default function App() {
           const completed = { ...s.completed }
           if (completed[task.id]) delete completed[task.id]
           else completed[task.id] = { task, doneOn: today }
-          return { ...s, completed }
+          const next = { ...s, completed }
+          // Chapitre terminé → rappels J+1, J+3, J+7 (ou retirés si on décoche)
+          return task.kind === 'chapter' ? { ...next, plan: syncRecalls(s.plan, next, today, nowMinutes()) } : next
         }),
       reset: () => {
         clearState()
@@ -156,6 +161,15 @@ export default function App() {
       },
       goTo: (v) => setView(v),
       notify: (msg) => setNotice(msg),
+      today,
+      setMethod: (key, methodId) =>
+        setState((s) => {
+          const methodOverrides = { ...s.methodOverrides }
+          if (methodId) methodOverrides[key] = methodId
+          else delete methodOverrides[key]
+          return { ...s, methodOverrides }
+        }),
+      setQuestions: (key, list) => setState((s) => ({ ...s, questions: { ...s.questions, [key]: list } })),
     }),
     [today, updateAndReplan, state.lang],
   )
