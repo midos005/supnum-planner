@@ -11,6 +11,9 @@ import { nextWeekday, addDays } from './dates.js'
 
 const chapters = (list) => list.map((title, i) => ({ id: `c${i}`, title }))
 
+/** Prénom d'exemple pour la démo (« Bonjour Mohamed ! »), écrit selon la langue. */
+export const SAMPLE_NAME = { fr: 'Mohamed', en: 'Mohamed', ar: 'محمد' }
+
 export function buildSampleItems(today) {
   const monday = nextWeekday(today, 1, 3)
   return [

@@ -22,7 +22,7 @@ import FocusView from './views/FocusView.jsx'
 import SettingsView from './views/SettingsView.jsx'
 import { clearState, initialState, loadState, saveState } from './lib/storage.js'
 import { isDeadline, PLAN_VERSION, replan, sortItems } from './lib/scheduler.js'
-import { buildSampleItems } from './lib/sampleData.js'
+import { buildSampleItems, SAMPLE_NAME } from './lib/sampleData.js'
 import { subjectColor } from './lib/colors.js'
 import { Button, EmptyState, PageSkeleton, useToast } from './ui/index.js'
 import { tasksForDate } from './lib/stats.js'
@@ -176,7 +176,8 @@ export default function App() {
         setView('today')
       },
       loadSample: () => {
-        updateAndReplan((s) => ({ ...s, onboarded: true, items: buildSampleItems(today), completed: {} }))
+        // Prénom d'exemple seulement si l'étudiant n'en a pas encore saisi.
+        updateAndReplan((s) => ({ ...s, onboarded: true, name: s.name || SAMPLE_NAME[s.lang] || SAMPLE_NAME.fr, items: buildSampleItems(today), completed: {} }))
         setView('today')
       },
       replanNow: () => {
